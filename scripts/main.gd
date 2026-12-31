@@ -87,6 +87,7 @@ func _build_ui() -> void:
     controls.add_child(tabs)
     var pages := TabContainer.new()
     pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    pages.tabs_visible = false
     pages.add_theme_font_size_override("font_size", 11)
     controls.add_child(pages)
     var model_page := VBoxContainer.new()
@@ -105,7 +106,7 @@ func _build_ui() -> void:
         var tab_names := ["MANIQUÍ", "PRENDAS", "MATERIALES"]
         var tab := _ornate_button(tab_names[i])
         tab.custom_minimum_size = Vector2(105, 38)
-        tab.pressed.connect(func(): pages.current_tab = i)
+        tab.pressed.connect(pages.set_current_tab.bind(i))
         tabs.add_child(tab)
     var heading := Label.new()
     heading.text = "MODELO Y ORIENTACIÓN"
@@ -260,9 +261,14 @@ func _draw_figure() -> void:
     var top := s.y * 0.16
     var head_w := 24.0 * u
     var head_h := 34.0 * u
+    var profile_view := view_mode == 2
     var shoulder_w := 66.0 * u * body_width
     var waist_w := 42.0 * u * waist_ratio
     var hip_w := 57.0 * u * body_width
+    if profile_view:
+        shoulder_w *= 0.48
+        waist_w *= 0.52
+        hip_w *= 0.50
     var shoulder_y := top + 98.0 * u
     var waist_y := top + 240.0 * u
     var hip_y := top + 315.0 * u
