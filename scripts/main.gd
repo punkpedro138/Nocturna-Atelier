@@ -243,7 +243,6 @@ func _build_ui() -> void:
         for option in ["SIN MANGA", "CORTA", "LARGA", "ACAMPANADA"]:
             sleeve.add_item(option)
         _style_option_button(sleeve)
-            sleeve.add_item(option)
         sleeve.selected = layer_sleeves[i]
         sleeve.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         sleeve.item_selected.connect(_set_sleeve.bind(i))
@@ -257,7 +256,6 @@ func _build_ui() -> void:
         for option in ["REDONDO", "CUADRADO", "EN V", "BARCO"]:
             neckline.add_item(option)
         _style_option_button(neckline)
-            neckline.add_item(option)
         neckline.selected = layer_necklines[i]
         neckline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         neckline.item_selected.connect(_set_neckline.bind(i))
@@ -271,7 +269,6 @@ func _build_ui() -> void:
         for option in ["NINGUNO", "FINO", "ANCHO", "ORNAMENTADO"]:
             belt.add_item(option)
         _style_option_button(belt)
-            belt.add_item(option)
         belt.selected = layer_belts[i]
         belt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         belt.item_selected.connect(_set_belt.bind(i))
