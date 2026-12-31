@@ -202,7 +202,7 @@ func _build_ui() -> void:
     material_picker.add_item("TERCIOPELO")
     material_picker.add_item("LINO")
     material_picker.add_item("SATÉN")
-    material_picker.add_item("BROCAD0")
+    material_picker.add_item("BROCADO")
     material_picker.item_selected.connect(_set_material)
     material_picker.custom_minimum_size.y = 34
     material_page.add_child(material_picker)
@@ -391,6 +391,9 @@ func _draw_stage() -> void:
             ])
             stage.draw_colored_polygon(side_base, layer_colors[0])
             stage.draw_polyline(side_base + PackedVector2Array([side_base[0]]), GOLD, 1.7 * fit, true)
+            _draw_fabric_texture(0, edge, waist_y, hem_y, 22.0 * fit, fit)
+            if layer_embroidery[0]:
+                _draw_embroidery_column(edge, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 4, 4.0 * fit)
         if layer_visible[1]:
             var side_tunic := PackedVector2Array([
                 Vector2(edge - direction * 11.0 * fit, neck_y + 17.0 * fit),
@@ -402,6 +405,9 @@ func _draw_stage() -> void:
             ])
             stage.draw_colored_polygon(side_tunic, layer_colors[1])
             stage.draw_polyline(side_tunic + PackedVector2Array([side_tunic[0]]), Color("#d9bd85"), 1.7 * fit, true)
+            _draw_fabric_texture(1, edge, waist_y, hem_y - 24.0 * fit, 18.0 * fit, fit)
+            if layer_embroidery[1]:
+                _draw_embroidery_column(edge, neck_y + 72.0 * fit, waist_y - 12.0 * fit, 3, 3.5 * fit)
         if layer_visible[2]:
             var side_cape := PackedVector2Array([
                 Vector2(edge - direction * 15.0 * fit, shoulder_y),
@@ -411,6 +417,9 @@ func _draw_stage() -> void:
             ])
             stage.draw_colored_polygon(side_cape, layer_colors[2])
             stage.draw_polyline(side_cape + PackedVector2Array([side_cape[0]]), GOLD, 1.8 * fit, true)
+            _draw_fabric_texture(2, edge, shoulder_y + 15.0 * fit, hem_y, 30.0 * fit, fit)
+            if layer_embroidery[2]:
+                _draw_hem_motif(edge, hem_y - 7.0 * fit, 25.0 * fit, 5, 3.5 * fit)
     # Resaltado visual de la pieza corporal seleccionada en la barra izquierda.
     var focus_color := Color("#f0c879")
     match selected_part:
@@ -584,7 +593,7 @@ func _set_material(index: int) -> void:
     layer_materials[selected_layer] = index
     if is_instance_valid(stage):
         stage.queue_redraw()
-    _set_status("TEXTIL: " + ["TERCIOPELO", "LINO", "SATÉN", "BROCAD0"][index])
+    _set_status("TEXTIL: " + ["TERCIOPELO", "LINO", "SATÉN", "BROCADO"][index])
 
 func _on_measure(value: float, key: String) -> void:
     match key:
