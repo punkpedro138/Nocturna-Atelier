@@ -29,6 +29,8 @@ var status_label: Label
 var layer_info: Label
 var swatch_grid: GridContainer
 var material_picker: OptionButton
+var catalog_era_picker: OptionButton
+var catalog_item_picker: OptionButton
 var sliders: Dictionary = {}
 
 func _ready() -> void:
@@ -169,6 +171,25 @@ func _build_ui() -> void:
     reset.custom_minimum_size.y = 32
     reset.pressed.connect(_reset_proportions)
     model_page.add_child(reset)
+
+    garment_page.add_child(_section_label("BIBLIOTECA HISTÓRICA · PRENDAS Y SILUETAS"))
+    catalog_era_picker = OptionButton.new()
+    catalog_era_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    for era in ["ANTIGÜEDAD · ANTES DE CRISTO", "ANTIGÜEDAD CLÁSICA", "EDAD MEDIA", "RENACIMIENTO", "BARROCO Y ROCOCÓ", "SIGLO XIX", "1900–1940", "1940–2000", "FUTURO · CYBERPUNK"]:
+        catalog_era_picker.add_item(era)
+    catalog_era_picker.item_selected.connect(_populate_catalog_items)
+    garment_page.add_child(catalog_era_picker)
+    catalog_item_picker = OptionButton.new()
+    catalog_item_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    catalog_item_picker.custom_minimum_size.y = 36
+    catalog_item_picker.item_selected.connect(_apply_catalog_item)
+    garment_page.add_child(catalog_item_picker)
+    _populate_catalog_items(0)
+    var catalog_note := Label.new()
+    catalog_note.text = "Elegí una época y aplicá una base de vestuario a la capa activa."
+    catalog_note.add_theme_color_override("font_color", MUTED)
+    catalog_note.add_theme_font_size_override("font_size", 10)
+    garment_page.add_child(catalog_note)
 
     garment_page.add_child(_section_label("CAPAS SUPERPUESTAS"))
     var layer_names := ["01 · PRENDA BASE", "02 · SOBRETÚNICA / CORPIÑO", "03 · MANTO EXTERIOR"]
@@ -798,6 +819,114 @@ func _add_measure(parent: VBoxContainer, caption: String, low: float, high: floa
     slider.value_changed.connect(_on_measure.bind(key))
     row.add_child(slider)
     sliders[key] = slider
+
+func _catalog_for_era(era: int) -> Array:
+    var catalogs := [
+        ["Kalasiris egipcio", "Shenti egipcio", "Manto de lino", "Túnica mesopotámica", "Vestido de cuentas", "Tocado nemes", "Manto ceremonial"],
+        ["Quitón griego", "Peplo dórico", "Himation", "Chitón jónico", "Toga romana", "Estola romana", "Paludamentum", "Túnica militar"],
+        ["Túnica altomedieval", " saya medieval", "bliaut", "Garnacha", "Cota de armas", " sobrevesta", "Manto con capucha", "Vestido gótico"],
+        ["Vestido renacentista", "Gonela", "Brial", "Doublet", "Hose / calzas", "Vestido Tudor", "Capa española", "Gorguera"],
+        ["Vestido barroco", "Justaucorps", "Chaleco brocado", "Robe à la française", "Robe à l'anglaise", "Casaca militar", "Manto rococó"],
+        ["Vestido imperio", "Frac", "Redingote", "Vestido victoriano", "Crinolina", "Polonesa", "Traje sastre", "Abrigo largo"],
+        ["Vestido eduardiano", " traje años 1920", "Vestido años 1930", "Uniforme art déco", "Traje de aviador", "Vestido años 1940"],
+        ["New Look años 1950", "Vestido mod años 1960", "Traje disco años 1970", "Punk años 1970", "Power suit años 1980", "Grunge años 1990", "Vestuario gótico"],
+        ["Mono técnico cyberpunk", "Chaqueta neón", "Armadura urbana", "Abrigo techno", "Corsé futurista", "Traje espacial", "Capa holográfica", "Streetwear postapocalíptico"]
+    ]
+    return catalogs[clampi(era, 0, catalogs.size() - 1)]
+
+func _populate_catalog_items(era: int) -> void:
+    if not is_instance_valid(catalog_item_picker):
+        return
+    catalog_item_picker.clear()
+    for item in _catalog_for_era(era):
+        catalog_item_picker.add_item(item)
+    if catalog_item_picker.item_count > 0:
+        catalog_item_picker.select(0)
+        _apply_catalog_item(0)
+
+func _apply_catalog_item(item_index: int) -> void:
+    if not is_instance_valid(catalog_era_picker) or not is_instance_valid(catalog_item_picker):
+        return
+    var era := catalog_era_picker.selected
+    var items := _catalog_for_era(era)
+    if item_index < 0 or item_index >= items.size():
+        return
+    # Preset de construcción inicial: las opciones avanzadas siguen editables por capa.
+    selected_layer = clampi(selected_layer, 0, 2)
+    var cut := 0
+    var sleeve := 0
+    var neckline := 0
+    var belt := 0
+    var material := 1
+    var embroidery := false
+    var lacing := false
+    var hood := false
+    match era:
+        0:
+            cut = [0, 1, 0, 1, 2, 0, 1][item_index % 7]
+            sleeve = [0, 0, 1, 2, 0, 0, 2][item_index % 7]
+            neckline = [0, 1, 0, 2, 1, 0, 3][item_index % 7]
+            material = 1
+        1:
+            cut = [0, 1, 0, 2, 1, 0, 1, 2][item_index % 8]
+            sleeve = [0, 0, 0, 1, 0, 1, 2, 2][item_index % 8]
+            neckline = [0, 1, 3, 0, 0, 1, 2, 0][item_index % 8]
+            material = 1
+        2:
+            cut = [0, 1, 2, 1, 0, 1, 3, 2][item_index % 8]
+            sleeve = [2, 2, 3, 2, 1, 2, 2, 3][item_index % 8]
+            neckline = [0, 1, 2, 0, 0, 1, 0, 3][item_index % 8]
+            belt = [1, 2, 1, 3, 2, 1, 0, 2][item_index % 8]
+            material = 0
+        3:
+            cut = [2, 1, 0, 2, 0, 2, 1, 0][item_index % 8]
+            sleeve = [3, 2, 2, 1, 0, 3, 2, 0][item_index % 8]
+            neckline = [1, 0, 2, 0, 0, 1, 3, 1][item_index % 8]
+            belt = 2
+            material = 3
+            embroidery = true
+        4:
+            cut = [2, 0, 0, 2, 2, 0, 1][item_index % 7]
+            sleeve = [3, 2, 1, 3, 2, 2, 3][item_index % 7]
+            neckline = [1, 0, 1, 3, 0, 1, 3][item_index % 7]
+            belt = 3
+            material = 3
+            embroidery = true
+        5:
+            cut = [2, 0, 1, 2, 3, 2, 0, 1][item_index % 8]
+            sleeve = [1, 2, 2, 3, 0, 3, 2, 2][item_index % 8]
+            neckline = [1, 0, 3, 0, 1, 1, 2, 0][item_index % 8]
+            belt = 1
+            material = 2
+        6, 7:
+            cut = [2, 0, 2, 1, 0, 2, 3][item_index % 7]
+            sleeve = [1, 2, 3, 1, 2, 0, 2][item_index % 7]
+            neckline = [1, 0, 3, 2, 0, 1, 0][item_index % 7]
+            belt = 1
+            material = 2
+        8:
+            cut = [2, 0, 1, 2, 2, 0, 3, 1][item_index % 8]
+            sleeve = [1, 2, 2, 3, 0, 2, 3, 1][item_index % 8]
+            neckline = [2, 1, 0, 2, 1, 0, 3, 1][item_index % 8]
+            belt = 3
+            material = 2
+            embroidery = true
+            lacing = true
+            hood = item_index == 0 or item_index == 1 or item_index == 3
+    layer_cuts[selected_layer] = cut
+    layer_sleeves[selected_layer] = sleeve
+    layer_necklines[selected_layer] = neckline
+    layer_belts[selected_layer] = belt
+    layer_materials[selected_layer] = material
+    layer_embroidery[selected_layer] = embroidery
+    layer_lacing[selected_layer] = lacing
+    if selected_layer == 2:
+        hood_enabled = hood
+    layer_visible[selected_layer] = true
+    if is_instance_valid(material_picker):
+        material_picker.select(material)
+    _refresh()
+    _set_status("MODELO BASE APLICADO: " + items[item_index])
 
 func _select_part(part: String) -> void:
     selected_part = part
