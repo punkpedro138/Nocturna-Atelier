@@ -82,6 +82,11 @@ jobs:
       - name: Runtime smoke test
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
 
+      - name: Create temporary Android debug keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          test -s debug.keystore
+
       - name: Export Android APK
         run: |
           mkdir -p build
