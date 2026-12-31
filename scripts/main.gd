@@ -43,11 +43,14 @@ func _ready() -> void:
 func _build_ui() -> void:
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_theme_constant_override("separation", 3)
+    root.add_theme_constant_override("separation", 5)
+    var ui_theme := Theme.new()
+    ui_theme.default_font_size = 14
+    root.theme = ui_theme
     add_child(root)
 
     var header := PanelContainer.new()
-    header.custom_minimum_size.y = 58
+    header.custom_minimum_size.y = 64
     _panel_style(header, Color("#17131a"))
     root.add_child(header)
     var top := HBoxContainer.new()
@@ -56,13 +59,13 @@ func _build_ui() -> void:
     var brand := Label.new()
     brand.text = "NOCTURNA  ·  ATELIER"
     brand.add_theme_color_override("font_color", GOLD)
-    brand.add_theme_font_size_override("font_size", 20)
+    brand.add_theme_font_size_override("font_size", 23)
     top.add_child(brand)
     var spacer := Control.new()
     spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     top.add_child(spacer)
     var save := _ornate_button("GUARDAR")
-    save.custom_minimum_size.x = 105
+    save.custom_minimum_size = Vector2(118, 46)
     save.pressed.connect(_save_design)
     top.add_child(save)
 
@@ -73,11 +76,11 @@ func _build_ui() -> void:
 
     # Única barra de selección corporal: siempre a la izquierda.
     var left := PanelContainer.new()
-    left.custom_minimum_size.x = 82
+    left.custom_minimum_size.x = 94
     _panel_style(left, Color("#171319"))
     work.add_child(left)
     var rail := VBoxContainer.new()
-    rail.add_theme_constant_override("separation", 5)
+    rail.add_theme_constant_override("separation", 6)
     left.add_child(rail)
     var rail_title := _section_label("PIEZAS")
     rail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -85,8 +88,8 @@ func _build_ui() -> void:
     var parts := ["COMPLETO", "CABEZA", "TORSO", "BRAZOS", "CINTURA", "CADERA", "PIERNAS", "PIES"]
     for part in parts:
         var b := _ornate_button(part)
-        b.custom_minimum_size = Vector2(68, 43)
-        b.add_theme_font_size_override("font_size", 9)
+        b.custom_minimum_size = Vector2(80, 48)
+        b.add_theme_font_size_override("font_size", 14)
         b.pressed.connect(_select_part.bind(part))
         rail.add_child(b)
 
@@ -102,7 +105,7 @@ func _build_ui() -> void:
     caption.text = "ATELIER REAL  ·  FIGURÍN  ·  VISTAS Y PROPORCIONES"
     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     caption.add_theme_color_override("font_color", GOLD)
-    caption.add_theme_font_size_override("font_size", 10)
+    caption.add_theme_font_size_override("font_size", 13)
     center_col.add_child(caption)
     stage = Control.new()
     stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -117,12 +120,12 @@ func _build_ui() -> void:
     for i in range(4):
         var vb := _ornate_button(view_names[i])
         vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        vb.custom_minimum_size.y = 35
+        vb.custom_minimum_size.y = 44
         vb.pressed.connect(_set_view.bind(i))
         view_row.add_child(vb)
 
     var lower := PanelContainer.new()
-    lower.custom_minimum_size.y = 300
+    lower.custom_minimum_size.y = 340
     _panel_style(lower, Color("#17151a"))
     root.add_child(lower)
     var controls := VBoxContainer.new()
@@ -152,7 +155,7 @@ func _build_ui() -> void:
     for i in range(3):
         var tb := _ornate_button(tab_names[i])
         tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        tb.custom_minimum_size.y = 36
+        tb.custom_minimum_size.y = 44
         tb.pressed.connect(pages.set_current_tab.bind(i))
         tabs.add_child(tb)
 
@@ -160,7 +163,7 @@ func _build_ui() -> void:
     var model_note := Label.new()
     model_note.text = "Silueta neutra de atelier · sin rasgos anatómicos sexuales"
     model_note.add_theme_color_override("font_color", MUTED)
-    model_note.add_theme_font_size_override("font_size", 10)
+    model_note.add_theme_font_size_override("font_size", 13)
     model_page.add_child(model_note)
     _add_measure(model_page, "ALTURA", 0.86, 1.14, body_height, "height")
     _add_measure(model_page, "ANCHO GENERAL", 0.82, 1.18, body_width, "width")
@@ -188,7 +191,7 @@ func _build_ui() -> void:
     var catalog_note := Label.new()
     catalog_note.text = "Elegí una época y aplicá una base de vestuario a la capa activa."
     catalog_note.add_theme_color_override("font_color", MUTED)
-    catalog_note.add_theme_font_size_override("font_size", 10)
+    catalog_note.add_theme_font_size_override("font_size", 13)
     garment_page.add_child(catalog_note)
 
     garment_page.add_child(_section_label("CAPAS SUPERPUESTAS"))
@@ -217,7 +220,7 @@ func _build_ui() -> void:
         stitch.text = "BORDADO"
         stitch.button_pressed = layer_embroidery[i]
         stitch.add_theme_color_override("font_color", MUTED)
-        stitch.add_theme_font_size_override("font_size", 9)
+        stitch.add_theme_font_size_override("font_size", 11)
         stitch.toggled.connect(_toggle_embroidery.bind(i))
         row.add_child(stitch)
         var edit := _ornate_button("EDITAR")
@@ -231,7 +234,7 @@ func _build_ui() -> void:
         sleeve_label.text = "MANGA"
         sleeve_label.custom_minimum_size.x = 48
         sleeve_label.add_theme_color_override("font_color", MUTED)
-        sleeve_label.add_theme_font_size_override("font_size", 9)
+        sleeve_label.add_theme_font_size_override("font_size", 11)
         detail_row.add_child(sleeve_label)
         var sleeve := OptionButton.new()
         for option in ["SIN MANGA", "CORTA", "LARGA", "ACAMPANADA"]:
@@ -243,7 +246,7 @@ func _build_ui() -> void:
         var neck_label := Label.new()
         neck_label.text = "CUELLO"
         neck_label.add_theme_color_override("font_color", MUTED)
-        neck_label.add_theme_font_size_override("font_size", 9)
+        neck_label.add_theme_font_size_override("font_size", 11)
         detail_row.add_child(neck_label)
         var neckline := OptionButton.new()
         for option in ["REDONDO", "CUADRADO", "EN V", "BARCO"]:
@@ -255,7 +258,7 @@ func _build_ui() -> void:
         var belt_label := Label.new()
         belt_label.text = "CINTURÓN"
         belt_label.add_theme_color_override("font_color", MUTED)
-        belt_label.add_theme_font_size_override("font_size", 9)
+        belt_label.add_theme_font_size_override("font_size", 11)
         detail_row.add_child(belt_label)
         var belt := OptionButton.new()
         for option in ["NINGUNO", "FINO", "ANCHO", "ORNAMENTADO"]:
@@ -268,7 +271,7 @@ func _build_ui() -> void:
         lacing.text = "LAZADA"
         lacing.button_pressed = layer_lacing[i]
         lacing.add_theme_color_override("font_color", IVORY)
-        lacing.add_theme_font_size_override("font_size", 9)
+        lacing.add_theme_font_size_override("font_size", 11)
         lacing.toggled.connect(_set_lacing.bind(i))
         detail_row.add_child(lacing)
         if i == 2:
@@ -276,12 +279,12 @@ func _build_ui() -> void:
             hood.text = "CAPUCHA"
             hood.button_pressed = hood_enabled
             hood.add_theme_color_override("font_color", IVORY)
-            hood.add_theme_font_size_override("font_size", 9)
+            hood.add_theme_font_size_override("font_size", 11)
             hood.toggled.connect(_set_hood)
             detail_row.add_child(hood)
     layer_info = Label.new()
     layer_info.add_theme_color_override("font_color", GOLD)
-    layer_info.add_theme_font_size_override("font_size", 10)
+    layer_info.add_theme_font_size_override("font_size", 13)
     garment_page.add_child(layer_info)
     var garment_note := Label.new()
     garment_note.text = "Cada prenda se controla de forma independiente."
@@ -322,13 +325,13 @@ func _build_ui() -> void:
     var palette_note := Label.new()
     palette_note.text = "Elegí primero la capa en PRENDAS y luego su material."
     palette_note.add_theme_color_override("font_color", MUTED)
-    palette_note.add_theme_font_size_override("font_size", 10)
+    palette_note.add_theme_font_size_override("font_size", 13)
     material_page.add_child(palette_note)
 
     status_label = Label.new()
     status_label.custom_minimum_size.y = 22
     status_label.add_theme_color_override("font_color", GOLD)
-    status_label.add_theme_font_size_override("font_size", 10)
+    status_label.add_theme_font_size_override("font_size", 13)
     controls.add_child(status_label)
 
 func _draw_stage() -> void:
