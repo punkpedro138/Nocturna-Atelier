@@ -932,7 +932,7 @@ func _ornate_button(value: String) -> Button:
     b.text = value
     b.add_theme_color_override("font_color", Color("#f0dfb8"))
     b.add_theme_color_override("font_hover_color", Color("#fff0c8"))
-    b.add_theme_font_size_override("font_size", 11)
+    b.add_theme_font_size_override("font_size", 14)
     var st := StyleBoxFlat.new()
     st.bg_color = Color("#211b1b")
     st.border_color = Color("#b8995d")
