@@ -80,7 +80,7 @@ jobs:
           test -f android/build/AndroidManifest.xml || find android/build -maxdepth 3 -type f | head -40
 
       - name: Runtime smoke test
-        run: Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
+        run: Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/runtime_smoke.gd
 
       - name: Create temporary Android debug keystore
         run: |
