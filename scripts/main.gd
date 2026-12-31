@@ -228,6 +228,24 @@ func _draw_figure() -> void:
         stage.draw_line(shoulder_pt, elbow, Color("#bca477"), 1.1 * u, true)
         stage.draw_line(elbow, wrist, Color("#bca477"), 1.1 * u, true)
         stage.draw_circle(wrist, 6.0 * u, Color("#e9e0d1"))
+    # Cape sits behind the shoulders and falls in two curved panels.
+    if garment_visible[2]:
+        var cape_color := garment_color.darkened(0.48)
+        var cape := PackedVector2Array([
+            Vector2(cx - shoulder_w * 0.82, shoulder + 2.0 * u),
+            Vector2(cx - shoulder_w * 0.46, shoulder - 10.0 * u),
+            Vector2(cx, shoulder + 14.0 * u),
+            Vector2(cx + shoulder_w * 0.46, shoulder - 10.0 * u),
+            Vector2(cx + shoulder_w * 0.82, shoulder + 2.0 * u),
+            Vector2(cx + hip_w * 1.35, top + 580.0 * u),
+            Vector2(cx - hip_w * 1.35, top + 580.0 * u)
+        ])
+        # Cape is drawn as an outer silhouette with a visible inner border.
+        stage.draw_colored_polygon(cape, cape_color)
+        stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.2 * u, true)
+        stage.draw_line(Vector2(cx, shoulder + 15.0 * u), Vector2(cx, top + 575.0 * u), Color("#b9955e"), 1.2 * u)
+        for sign in [-1.0, 1.0]:
+            stage.draw_line(Vector2(cx + sign * 20.0 * u, shoulder + 22.0 * u), Vector2(cx + sign * hip_w * 1.08, top + 555.0 * u), Color("#8c6a48"), 1.0 * u)
     # Base garment: tailored fitted bodice and long skirt, with a shaped waist.
     if garment_visible[0]:
         var base := PackedVector2Array([
@@ -272,24 +290,6 @@ func _draw_figure() -> void:
             stage.draw_line(Vector2(cx + fold * waist_w, waist + 14.0 * u), Vector2(cx + fold * hip_w * 1.12, top + 510.0 * u), garment_color.lightened(0.16), 1.5 * u)
         for y in range(0, 5):
             stage.draw_circle(Vector2(cx, top + (135.0 + y * 21.0) * u), 2.0 * u, Color("#e7cf9e"))
-    # Cape sits behind the shoulders and falls in two curved panels.
-    if garment_visible[2]:
-        var cape_color := garment_color.darkened(0.48)
-        var cape := PackedVector2Array([
-            Vector2(cx - shoulder_w * 0.82, shoulder + 2.0 * u),
-            Vector2(cx - shoulder_w * 0.46, shoulder - 10.0 * u),
-            Vector2(cx, shoulder + 14.0 * u),
-            Vector2(cx + shoulder_w * 0.46, shoulder - 10.0 * u),
-            Vector2(cx + shoulder_w * 0.82, shoulder + 2.0 * u),
-            Vector2(cx + hip_w * 1.35, top + 580.0 * u),
-            Vector2(cx - hip_w * 1.35, top + 580.0 * u)
-        ])
-        # Cape is drawn as an outer silhouette with a visible inner border.
-        stage.draw_colored_polygon(cape, cape_color)
-        stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.2 * u, true)
-        stage.draw_line(Vector2(cx, shoulder + 15.0 * u), Vector2(cx, top + 575.0 * u), Color("#b9955e"), 1.2 * u)
-        for sign in [-1.0, 1.0]:
-            stage.draw_line(Vector2(cx + sign * 20.0 * u, shoulder + 22.0 * u), Vector2(cx + sign * hip_w * 1.08, top + 555.0 * u), Color("#8c6a48"), 1.0 * u)
     # Subtle atelier construction guides.
     for y in [shoulder, waist, hip]:
         stage.draw_line(Vector2(cx - 145.0 * u, y), Vector2(cx + 145.0 * u, y), Color(0.77, 0.64, 0.42, 0.14), 1.0)
