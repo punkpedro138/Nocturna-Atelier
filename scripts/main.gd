@@ -76,11 +76,11 @@ func _build_ui() -> void:
 
     # Única barra de selección corporal: siempre a la izquierda.
     var left := PanelContainer.new()
-    left.custom_minimum_size.x = 94
+    left.custom_minimum_size.x = 112
     _panel_style(left, Color("#171319"))
     work.add_child(left)
     var rail := VBoxContainer.new()
-    rail.add_theme_constant_override("separation", 6)
+    rail.add_theme_constant_override("separation", 7)
     left.add_child(rail)
     var rail_title := _section_label("PIEZAS")
     rail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -88,7 +88,7 @@ func _build_ui() -> void:
     var parts := ["COMPLETO", "CABEZA", "TORSO", "BRAZOS", "CINTURA", "CADERA", "PIERNAS", "PIES"]
     for part in parts:
         var b := _ornate_button(part)
-        b.custom_minimum_size = Vector2(80, 48)
+        b.custom_minimum_size = Vector2(100, 50)
         b.add_theme_font_size_override("font_size", 14)
         b.pressed.connect(_select_part.bind(part))
         rail.add_child(b)
@@ -968,7 +968,7 @@ func _add_measure(parent: VBoxContainer, caption: String, low: float, high: floa
     parent.add_child(row)
     var label := Label.new()
     label.text = caption
-    label.custom_minimum_size.x = 112
+    label.custom_minimum_size.x = 126
     label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     label.add_theme_color_override("font_color", IVORY)
     label.add_theme_font_size_override("font_size", 13)
