@@ -1,34 +1,39 @@
 extends Control
 
 const GOLD := Color("#c5a36a")
-const PANEL := Color("#17141b")
-const PANEL2 := Color("#24202a")
 const IVORY := Color("#e9e0d1")
 const MUTED := Color("#b8a99a")
-const SWATCHES := ["#6f1836", "#173b32", "#24354d", "#b99a69", "#ded2bd", "#29232e"]
+const DARK := Color("#171319")
+const SWATCHES := ["#6f1836", "#173b32", "#24354d", "#b99a69", "#ded2bd", "#29232e", "#8b5a42", "#202020", "#d7c2a0"]
 
-var gender := 0
-var view_mode := 0
+var view_mode := 0 # 0 frontal, 1 posterior, 2 perfil izquierdo, 3 perfil derecho
 var selected_layer := 0
-var garment_color := Color("#6f1836")
+var selected_part := "FIGURÍN COMPLETO"
 var body_width := 1.0
 var body_height := 1.0
+var shoulder_ratio := 1.0
+var hip_ratio := 1.0
 var waist_ratio := 1.0
-var garment_visible := [true, true, true]
-var status_text := "FIGURÍN LISTO · SELECCIONA UNA CAPA"
+var layer_visible := [true, true, true]
+var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
 var status_label: Label
+var layer_info: Label
+var swatch_grid: GridContainer
+var sliders: Dictionary = {}
 
 func _ready() -> void:
     _build_ui()
+    _refresh()
 
 func _build_ui() -> void:
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_theme_constant_override("separation", 4)
+    root.add_theme_constant_override("separation", 3)
     add_child(root)
+
     var header := PanelContainer.new()
-    header.custom_minimum_size.y = 66
+    header.custom_minimum_size.y = 58
     _panel_style(header, Color("#17131a"))
     root.add_child(header)
     var top := HBoxContainer.new()
@@ -37,376 +42,368 @@ func _build_ui() -> void:
     var brand := Label.new()
     brand.text = "NOCTURNA  ·  ATELIER"
     brand.add_theme_color_override("font_color", GOLD)
-    brand.add_theme_font_size_override("font_size", 21)
+    brand.add_theme_font_size_override("font_size", 20)
     top.add_child(brand)
-    var stretch := Control.new()
-    stretch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    top.add_child(stretch)
-    var client := _ornate_button("CLIENTE")
-    client.custom_minimum_size.x = 125
-    client.pressed.connect(func(): status_text = "ESPACIO DE CLIENTE"; _refresh())
-    top.add_child(client)
+    var spacer := Control.new()
+    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top.add_child(spacer)
     var save := _ornate_button("GUARDAR")
-    save.custom_minimum_size.x = 125
+    save.custom_minimum_size.x = 105
     save.pressed.connect(_save_design)
     top.add_child(save)
+
     var work := HBoxContainer.new()
     work.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    work.add_theme_constant_override("separation", 5)
+    work.add_theme_constant_override("separation", 4)
     root.add_child(work)
-    var left_rail := _make_rail(["▲", "◉", "◇", "♧", "✧", "⌘", "✋", "▣", "▽"])
-    work.add_child(left_rail)
-    var center_panel := PanelContainer.new()
-    center_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    center_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    _panel_style(center_panel, Color("#241b21"))
-    work.add_child(center_panel)
+
+    # Única barra de selección corporal: siempre a la izquierda.
+    var left := PanelContainer.new()
+    left.custom_minimum_size.x = 82
+    _panel_style(left, Color("#171319"))
+    work.add_child(left)
+    var rail := VBoxContainer.new()
+    rail.add_theme_constant_override("separation", 5)
+    left.add_child(rail)
+    var rail_title := _section_label("PIEZAS")
+    rail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    rail.add_child(rail_title)
+    var parts := ["COMPLETO", "CABEZA", "TORSO", "BRAZOS", "CINTURA", "CADERA", "PIERNAS", "PIES"]
+    for part in parts:
+        var b := _ornate_button(part)
+        b.custom_minimum_size = Vector2(68, 43)
+        b.add_theme_font_size_override("font_size", 9)
+        b.pressed.connect(_select_part.bind(part))
+        rail.add_child(b)
+
+    var center := PanelContainer.new()
+    center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _panel_style(center, Color("#241b21"))
+    work.add_child(center)
     var center_col := VBoxContainer.new()
-    center_col.add_theme_constant_override("separation", 0)
-    center_panel.add_child(center_col)
-    var stage_caption := Label.new()
-    stage_caption.text = "ARRASTRÁ PARA GIRAR  ·  PINZÁ PARA ZOOM"
-    stage_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    stage_caption.add_theme_color_override("font_color", GOLD)
-    stage_caption.add_theme_font_size_override("font_size", 10)
-    center_col.add_child(stage_caption)
+    center_col.add_theme_constant_override("separation", 2)
+    center.add_child(center_col)
+    var caption := Label.new()
+    caption.text = "ATELIER REAL  ·  FIGURÍN  ·  VISTAS Y PROPORCIONES"
+    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    caption.add_theme_color_override("font_color", GOLD)
+    caption.add_theme_font_size_override("font_size", 10)
+    center_col.add_child(caption)
     stage = Control.new()
+    stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    stage.draw.connect(_draw_figure)
+    stage.custom_minimum_size = Vector2(160, 280)
+    stage.draw.connect(_draw_stage)
     center_col.add_child(stage)
-    var right_rail := _make_rail(["▲", "♜", "▣", "▽", "♧", "✧", "♢", "♜", "▽"])
-    work.add_child(right_rail)
+    var view_row := HBoxContainer.new()
+    view_row.add_theme_constant_override("separation", 4)
+    center_col.add_child(view_row)
+    var view_names := ["FRENTE", "ESPALDA", "PERFIL IZQ.", "PERFIL DER."]
+    for i in range(4):
+        var vb := _ornate_button(view_names[i])
+        vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        vb.custom_minimum_size.y = 35
+        vb.pressed.connect(_set_view.bind(i))
+        view_row.add_child(vb)
+
     var lower := PanelContainer.new()
-    lower.custom_minimum_size.y = 335
+    lower.custom_minimum_size.y = 300
     _panel_style(lower, Color("#17151a"))
     root.add_child(lower)
     var controls := VBoxContainer.new()
     controls.add_theme_constant_override("separation", 5)
     lower.add_child(controls)
     var tabs := HBoxContainer.new()
+    tabs.add_theme_constant_override("separation", 5)
     controls.add_child(tabs)
     var pages := TabContainer.new()
-    pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
     pages.tabs_visible = false
-    pages.add_theme_font_size_override("font_size", 11)
+    pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
     controls.add_child(pages)
+
     var model_page := VBoxContainer.new()
     model_page.name = "MANIQUÍ"
-    model_page.add_theme_constant_override("separation", 5)
+    model_page.add_theme_constant_override("separation", 4)
     pages.add_child(model_page)
     var garment_page := VBoxContainer.new()
     garment_page.name = "PRENDAS"
-    garment_page.add_theme_constant_override("separation", 5)
+    garment_page.add_theme_constant_override("separation", 4)
     pages.add_child(garment_page)
     var material_page := VBoxContainer.new()
     material_page.name = "MATERIALES"
-    material_page.add_theme_constant_override("separation", 5)
+    material_page.add_theme_constant_override("separation", 4)
     pages.add_child(material_page)
+    var tab_names := ["MANIQUÍ", "PRENDAS", "MATERIALES"]
     for i in range(3):
-        var tab_names := ["MANIQUÍ", "PRENDAS", "MATERIALES"]
-        var tab := _ornate_button(tab_names[i])
-        tab.custom_minimum_size = Vector2(105, 38)
-        tab.pressed.connect(pages.set_current_tab.bind(i))
-        tabs.add_child(tab)
-    var heading := Label.new()
-    heading.text = "MODELO Y ORIENTACIÓN"
-    heading.add_theme_color_override("font_color", GOLD)
-    heading.add_theme_font_size_override("font_size", 16)
-    model_page.add_child(heading)
-    var model_row := HBoxContainer.new()
-    model_page.add_child(model_row)
-    var neutral := Label.new()
-    neutral.text = "MANIQUÍ NEUTRO · SIN RASGOS SEXUALES"
-    neutral.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    neutral.add_theme_color_override("font_color", IVORY)
-    model_row.add_child(neutral)
-    var center_button := _ornate_button("✥ CENTRAR")
-    center_button.custom_minimum_size.x = 145
-    center_button.pressed.connect(func(): body_width = 1.0; body_height = 1.0; waist_ratio = 1.0; _refresh())
-    model_row.add_child(center_button)
-    var views := HBoxContainer.new()
-    model_page.add_child(views)
-    for i in range(3):
-        var names := ["◉  FRENTE", "○  PERFIL", "□  ESPALDA"]
-        var vb := _ornate_button(names[i])
-        vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        vb.pressed.connect(_set_view.bind([0, 2, 1][i]))
-        views.add_child(vb)
-    var measure_title := Label.new()
-    measure_title.text = "MEDIDAS DEL FIGURÍN"
-    measure_title.add_theme_color_override("font_color", GOLD)
-    measure_title.add_theme_font_size_override("font_size", 16)
-    model_page.add_child(measure_title)
-    var note := Label.new()
-    note.text = "AJUSTÁ LAS PROPORCIONES PARA PROBAR EL CALCE."
-    note.add_theme_color_override("font_color", MUTED)
-    note.add_theme_font_size_override("font_size", 9)
-    model_page.add_child(note)
-    _add_measure(model_page, "ALTURA", 0.88, 1.12, 1.0, _on_height)
-    _add_measure(model_page, "ANCHO", 0.82, 1.18, 1.0, _on_width)
-    _add_measure(model_page, "CINTURA", 0.82, 1.18, 1.0, _on_waist)
-    var garment_title := Label.new()
-    garment_title.text = "CAPAS Y CONSTRUCCIÓN DE PRENDAS"
-    garment_title.add_theme_color_override("font_color", GOLD)
-    garment_page.add_child(garment_title)
-    var layer_names := ["BASE · VESTIDO / TÚNICA", "SOBRETÚNICA · CORPIÑO", "CAPA · MANTO EXTERIOR"]
+        var tb := _ornate_button(tab_names[i])
+        tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        tb.custom_minimum_size.y = 36
+        tb.pressed.connect(pages.set_current_tab.bind(i))
+        tabs.add_child(tb)
+
+    model_page.add_child(_section_label("PROPORCIONES DEL FIGURÍN"))
+    var model_note := Label.new()
+    model_note.text = "Silueta neutra de atelier · sin rasgos anatómicos sexuales"
+    model_note.add_theme_color_override("font_color", MUTED)
+    model_note.add_theme_font_size_override("font_size", 10)
+    model_page.add_child(model_note)
+    _add_measure(model_page, "ALTURA", 0.86, 1.14, body_height, "height")
+    _add_measure(model_page, "ANCHO GENERAL", 0.82, 1.18, body_width, "width")
+    _add_measure(model_page, "HOMBROS", 0.82, 1.18, shoulder_ratio, "shoulders")
+    _add_measure(model_page, "CADERA", 0.82, 1.18, hip_ratio, "hips")
+    _add_measure(model_page, "CINTURA", 0.82, 1.18, waist_ratio, "waist")
+    var reset := _ornate_button("RESTABLECER PROPORCIONES")
+    reset.custom_minimum_size.y = 32
+    reset.pressed.connect(_reset_proportions)
+    model_page.add_child(reset)
+
+    garment_page.add_child(_section_label("CAPAS SUPERPUESTAS"))
+    var layer_names := ["01 · PRENDA BASE", "02 · SOBRETÚNICA / CORPIÑO", "03 · MANTO EXTERIOR"]
     for i in range(3):
         var row := HBoxContainer.new()
+        row.add_theme_constant_override("separation", 5)
         garment_page.add_child(row)
         var check := CheckBox.new()
         check.text = layer_names[i]
-        check.button_pressed = garment_visible[i]
+        check.button_pressed = layer_visible[i]
         check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        check.toggled.connect(_toggle_layer.bind(i))
         check.add_theme_color_override("font_color", IVORY)
+        check.toggled.connect(_toggle_layer.bind(i))
         row.add_child(check)
-        var choose := _ornate_button("EDITAR")
-        choose.pressed.connect(_select_layer.bind(i))
-        row.add_child(choose)
-    var garment_help := Label.new()
-    garment_help.text = "Cada capa se puede mostrar u ocultar y recolorear por separado."
-    garment_help.add_theme_color_override("font_color", MUTED)
-    garment_help.add_theme_font_size_override("font_size", 10)
-    garment_page.add_child(garment_help)
-    var material_title := Label.new()
-    material_title.text = "MATERIALES Y TONOS"
-    material_title.add_theme_color_override("font_color", GOLD)
-    material_page.add_child(material_title)
-    var palette := GridContainer.new()
-    palette.columns = 6
-    palette.add_theme_constant_override("h_separation", 7)
-    palette.add_theme_constant_override("v_separation", 7)
-    material_page.add_child(palette)
+        var edit := _ornate_button("EDITAR")
+        edit.custom_minimum_size.x = 72
+        edit.pressed.connect(_select_layer.bind(i))
+        row.add_child(edit)
+    layer_info = Label.new()
+    layer_info.add_theme_color_override("font_color", GOLD)
+    layer_info.add_theme_font_size_override("font_size", 10)
+    garment_page.add_child(layer_info)
+    var garment_note := Label.new()
+    garment_note.text = "Cada prenda se controla de forma independiente."
+    garment_note.add_theme_color_override("font_color", MUTED)
+    garment_page.add_child(garment_note)
+
+    material_page.add_child(_section_label("PALETA DE MATERIALES Y TONOS"))
+    layer_info = Label.new()
+    layer_info.text = "Color aplicado a la capa activa"
+    layer_info.add_theme_color_override("font_color", MUTED)
+    material_page.add_child(layer_info)
+    swatch_grid = GridContainer.new()
+    swatch_grid.columns = 9
+    swatch_grid.add_theme_constant_override("h_separation", 5)
+    swatch_grid.add_theme_constant_override("v_separation", 5)
+    material_page.add_child(swatch_grid)
     for hex in SWATCHES:
         var swatch := Button.new()
-        swatch.custom_minimum_size = Vector2(58, 42)
-        swatch.text = ""
-        var swatch_style := StyleBoxFlat.new()
-        swatch_style.bg_color = Color(hex)
-        swatch_style.border_color = GOLD
-        swatch_style.set_border_width_all(2)
-        swatch_style.set_corner_radius_all(5)
-        swatch.add_theme_stylebox_override("normal", swatch_style)
+        swatch.custom_minimum_size = Vector2(27, 32)
+        swatch.tooltip_text = hex
+        var style := StyleBoxFlat.new()
+        style.bg_color = Color(hex)
+        style.border_color = GOLD
+        style.set_border_width_all(1)
+        style.set_corner_radius_all(4)
+        swatch.add_theme_stylebox_override("normal", style)
         swatch.pressed.connect(_set_color.bind(Color(hex)))
-        palette.add_child(swatch)
-    var material_help := Label.new()
-    material_help.text = "Seleccioná un tono para la pieza activa: " + ["BASE", "SOBRETÚNICA", "CAPA"][selected_layer]
-    material_help.add_theme_color_override("font_color", MUTED)
-    material_page.add_child(material_help)
+        swatch_grid.add_child(swatch)
+    var palette_note := Label.new()
+    palette_note.text = "Elegí primero la capa en PRENDAS y luego su material."
+    palette_note.add_theme_color_override("font_color", MUTED)
+    palette_note.add_theme_font_size_override("font_size", 10)
+    material_page.add_child(palette_note)
 
-func _make_rail(items: Array) -> PanelContainer:
-    var rail := PanelContainer.new()
-    rail.custom_minimum_size.x = 70
-    _panel_style(rail, Color("#171319"))
-    var col := VBoxContainer.new()
-    col.add_theme_constant_override("separation", 6)
-    rail.add_child(col)
-    for glyph in items:
-        var b := _ornate_button(str(glyph))
-        b.custom_minimum_size = Vector2(52, 54)
-        b.add_theme_font_size_override("font_size", 22)
-        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.pressed.connect(func(): status_text = "HERRAMIENTA " + str(glyph); _refresh())
-        col.add_child(b)
-    return rail
+    status_label = Label.new()
+    status_label.custom_minimum_size.y = 22
+    status_label.add_theme_color_override("font_color", GOLD)
+    status_label.add_theme_font_size_override("font_size", 10)
+    controls.add_child(status_label)
+
+func _draw_stage() -> void:
+    if not is_instance_valid(stage):
+        return
+    var s := stage.size
+    stage.draw_rect(Rect2(Vector2.ZERO, s), Color("#30232a"))
+    # Mampostería y arco del salón del castillo.
+    for row in range(9):
+        for col in range(6):
+            var offset := s.x * 0.07 if row % 2 == 1 else 0.0
+            var r := Rect2(Vector2(col * s.x / 6.0 - offset, row * s.y / 9.0), Vector2(s.x / 6.0 - 2.0, s.y / 9.0 - 2.0))
+            stage.draw_rect(r, Color("#3d2a30"))
+            stage.draw_rect(r, Color("#654448"), false, 1.0)
+    stage.draw_rect(Rect2(Vector2(s.x * 0.08, s.y * 0.08), Vector2(s.x * 0.84, s.y * 0.78)), Color("#201820"), false, 5.0)
+    stage.draw_arc(Vector2(s.x * 0.5, s.y * 0.34), s.x * 0.39, PI, TAU, 64, Color("#b08a55"), 5.0)
+    stage.draw_rect(Rect2(0, s.y * 0.86, s.x, s.y * 0.14), Color("#21191e"))
+    # Estandartes y antorchas laterales.
+    for x in [s.x * 0.12, s.x * 0.76]:
+        var banner := PackedVector2Array([Vector2(x, s.y * 0.13), Vector2(x + s.x * 0.12, s.y * 0.13), Vector2(x + s.x * 0.12, s.y * 0.32), Vector2(x + s.x * 0.06, s.y * 0.28), Vector2(x, s.y * 0.32)])
+        stage.draw_colored_polygon(banner, Color("#5b1730"))
+        stage.draw_polyline(banner + PackedVector2Array([banner[0]]), GOLD, 2.0, true)
+        stage.draw_line(Vector2(x - 3, s.y * 0.12), Vector2(x + s.x * 0.13, s.y * 0.12), GOLD, 4.0)
+        stage.draw_circle(Vector2(x + s.x * 0.06, s.y * 0.21), 5.0, Color("#c9a15d"))
+    for x in [s.x * 0.07, s.x * 0.93]:
+        stage.draw_line(Vector2(x, s.y * 0.42), Vector2(x, s.y * 0.53), Color("#6c4932"), 5.0)
+        stage.draw_colored_polygon(PackedVector2Array([Vector2(x - 9, s.y * 0.43), Vector2(x, s.y * 0.38), Vector2(x + 9, s.y * 0.43)]), Color("#e5a64a"))
+        stage.draw_colored_polygon(PackedVector2Array([Vector2(x - 4, s.y * 0.425), Vector2(x, s.y * 0.39), Vector2(x + 4, s.y * 0.425)]), Color("#fff0a5"))
+
+    var cx := s.x * 0.5
+    var fit := minf(s.y / 650.0, s.x / 330.0)
+    var sy := body_height
+    var sx := body_width
+    var top := s.y * 0.10 + (s.y * 0.72 - 590.0 * fit * sy) * 0.5
+    var shoulder := 55.0 * fit * sx * shoulder_ratio
+    var waist := 34.0 * fit * sx * waist_ratio
+    var hip := 49.0 * fit * sx * hip_ratio
+    var head_w := 19.0 * fit * sx
+    var head_h := 26.0 * fit * sy
+    var neck_y := top + 58.0 * fit * sy
+    var shoulder_y := top + 92.0 * fit * sy
+    var waist_y := top + 235.0 * fit * sy
+    var hip_y := top + 305.0 * fit * sy
+    var hem_y := top + 525.0 * fit * sy
+    var ankle_y := top + 585.0 * fit * sy
+    var profile := view_mode >= 2
+    if profile:
+        shoulder *= 0.43
+        waist *= 0.48
+        hip *= 0.44
+        head_w *= 0.60
+
+    var head_center := Vector2(cx, top + 27.0 * fit * sy)
+    _draw_oval(Rect2(head_center - Vector2(head_w, head_h), Vector2(head_w * 2.0, head_h * 2.0)), Color("#e8e0d4"), GOLD, 1.5 * fit)
+    # Silueta continua, lisa y sin anatomía sexual.
+    var body := PackedVector2Array([
+        Vector2(cx - 12.0 * fit, neck_y), Vector2(cx - shoulder * 0.78, shoulder_y - 8.0 * fit),
+        Vector2(cx - shoulder, shoulder_y + 40.0 * fit), Vector2(cx - waist, waist_y),
+        Vector2(cx - hip, hip_y), Vector2(cx - 19.0 * fit, ankle_y),
+        Vector2(cx - 6.0 * fit, ankle_y), Vector2(cx - 5.0 * fit, hip_y + 30.0 * fit),
+        Vector2(cx + 5.0 * fit, hip_y + 30.0 * fit), Vector2(cx + 6.0 * fit, ankle_y),
+        Vector2(cx + 19.0 * fit, ankle_y), Vector2(cx + hip, hip_y),
+        Vector2(cx + waist, waist_y), Vector2(cx + shoulder, shoulder_y + 40.0 * fit),
+        Vector2(cx + shoulder * 0.78, shoulder_y - 8.0 * fit), Vector2(cx + 12.0 * fit, neck_y)
+    ])
+    if view_mode == 1:
+        stage.draw_colored_polygon(body, Color("#d8d0c4"))
+        stage.draw_polyline(body + PackedVector2Array([body[0]]), Color("#b9a27c"), 1.5 * fit, true)
+        stage.draw_line(Vector2(cx, neck_y), Vector2(cx, ankle_y - 10.0 * fit), Color("#b4a48d"), 1.2 * fit)
+    elif profile:
+        var shift := -1.0 if view_mode == 2 else 1.0
+        var side := PackedVector2Array([
+            Vector2(cx - 8.0 * fit * shift, neck_y), Vector2(cx - 18.0 * fit * shift, shoulder_y),
+            Vector2(cx - 15.0 * fit * shift, waist_y), Vector2(cx - 20.0 * fit * shift, hip_y),
+            Vector2(cx - 12.0 * fit * shift, ankle_y), Vector2(cx + 12.0 * fit * shift, ankle_y),
+            Vector2(cx + 18.0 * fit * shift, hip_y), Vector2(cx + 14.0 * fit * shift, waist_y),
+            Vector2(cx + 18.0 * fit * shift, shoulder_y), Vector2(cx + 8.0 * fit * shift, neck_y)
+        ])
+        stage.draw_colored_polygon(side, Color("#e8e0d4"))
+        stage.draw_polyline(side + PackedVector2Array([side[0]]), Color("#b9a27c"), 1.5 * fit, true)
+    else:
+        stage.draw_colored_polygon(body, Color("#e8e0d4"))
+        stage.draw_polyline(body + PackedVector2Array([body[0]]), Color("#b9a27c"), 1.5 * fit, true)
+
+    if not profile:
+        for sign in [-1.0, 1.0]:
+            var shoulder_point := Vector2(cx + sign * shoulder * 0.88, shoulder_y + 7.0 * fit)
+            var elbow := Vector2(cx + sign * (shoulder + 18.0 * fit), top + 255.0 * fit * sy)
+            var wrist := Vector2(cx + sign * (shoulder + 12.0 * fit), top + 335.0 * fit * sy)
+            stage.draw_line(shoulder_point, elbow, Color("#e8e0d4"), 14.0 * fit, true)
+            stage.draw_line(elbow, wrist, Color("#e8e0d4"), 10.0 * fit, true)
+            stage.draw_circle(wrist, 5.0 * fit, Color("#e8e0d4"))
+
+    # Prendas dibujadas de dentro hacia fuera: base, sobretúnica y manto.
+    if layer_visible[0]:
+        var base := PackedVector2Array([
+            Vector2(cx - shoulder * 0.82, shoulder_y), Vector2(cx - 16.0 * fit, neck_y + 8.0 * fit),
+            Vector2(cx + 16.0 * fit, neck_y + 8.0 * fit), Vector2(cx + shoulder * 0.82, shoulder_y),
+            Vector2(cx + waist * 1.10, waist_y), Vector2(cx + hip * 1.55, hem_y),
+            Vector2(cx - hip * 1.55, hem_y), Vector2(cx - waist * 1.10, waist_y)
+        ])
+        stage.draw_colored_polygon(base, layer_colors[0])
+        stage.draw_polyline(base + PackedVector2Array([base[0]]), GOLD, 1.8 * fit, true)
+        for f in [-0.8, -0.4, 0.0, 0.4, 0.8]:
+            stage.draw_line(Vector2(cx + f * waist, waist_y), Vector2(cx + f * hip * 1.4, hem_y - 3.0 * fit), layer_colors[0].lightened(0.24), 1.2 * fit)
+    if layer_visible[1]:
+        var tunic := PackedVector2Array([
+            Vector2(cx - shoulder * 0.72, shoulder_y + 3.0 * fit), Vector2(cx - 14.0 * fit, neck_y + 12.0 * fit),
+            Vector2(cx + 14.0 * fit, neck_y + 12.0 * fit), Vector2(cx + shoulder * 0.72, shoulder_y + 3.0 * fit),
+            Vector2(cx + waist * 1.02, waist_y), Vector2(cx + hip * 1.28, hem_y - 25.0 * fit),
+            Vector2(cx - hip * 1.28, hem_y - 25.0 * fit), Vector2(cx - waist * 1.02, waist_y)
+        ])
+        stage.draw_colored_polygon(tunic, layer_colors[1])
+        stage.draw_polyline(tunic + PackedVector2Array([tunic[0]]), Color("#d9bd85"), 1.8 * fit, true)
+        stage.draw_line(Vector2(cx - waist, waist_y), Vector2(cx + waist, waist_y), GOLD, 4.0 * fit)
+        for i in range(5):
+            stage.draw_circle(Vector2(cx, neck_y + (55.0 + i * 19.0) * fit), 2.0 * fit, Color("#e8d09d"))
+    if layer_visible[2]:
+        var cape := PackedVector2Array([
+            Vector2(cx - shoulder * 0.85, shoulder_y), Vector2(cx - shoulder * 0.42, shoulder_y - 7.0 * fit),
+            Vector2(cx, shoulder_y + 15.0 * fit), Vector2(cx + shoulder * 0.42, shoulder_y - 7.0 * fit),
+            Vector2(cx + shoulder * 0.85, shoulder_y), Vector2(cx + hip * 1.62, hem_y + 8.0 * fit),
+            Vector2(cx - hip * 1.62, hem_y + 8.0 * fit)
+        ])
+        stage.draw_colored_polygon(cape, layer_colors[2])
+        stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * fit, true)
+        for f in [-0.7, -0.35, 0.35, 0.7]:
+            stage.draw_line(Vector2(cx + f * shoulder, shoulder_y + 12.0 * fit), Vector2(cx + f * hip * 1.4, hem_y), layer_colors[2].lightened(0.22), 1.2 * fit)
+
+    stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
+
+func _draw_oval(rect: Rect2, fill: Color, outline: Color, width: float) -> void:
+    var pts := PackedVector2Array()
+    for i in range(49):
+        var a := TAU * float(i % 48) / 48.0
+        pts.append(rect.get_center() + Vector2(cos(a) * rect.size.x * 0.5, sin(a) * rect.size.y * 0.5))
+    stage.draw_colored_polygon(pts, fill)
+    stage.draw_polyline(pts, outline, width, true)
+
+func _section_label(value: String) -> Label:
+    var l := Label.new()
+    l.text = value
+    l.add_theme_color_override("font_color", GOLD)
+    l.add_theme_font_size_override("font_size", 12)
+    return l
 
 func _ornate_button(value: String) -> Button:
     var b := Button.new()
     b.text = value
     b.add_theme_color_override("font_color", Color("#f0dfb8"))
     b.add_theme_color_override("font_hover_color", Color("#fff0c8"))
-    b.add_theme_font_size_override("font_size", 12)
+    b.add_theme_font_size_override("font_size", 11)
     var st := StyleBoxFlat.new()
     st.bg_color = Color("#211b1b")
     st.border_color = Color("#b8995d")
-    st.set_border_width_all(2)
-    st.set_corner_radius_all(7)
-    st.content_margin_left = 7
-    st.content_margin_right = 7
-    st.content_margin_top = 4
-    st.content_margin_bottom = 4
+    st.set_border_width_all(1)
+    st.set_corner_radius_all(5)
+    st.content_margin_left = 5
+    st.content_margin_right = 5
+    st.content_margin_top = 3
+    st.content_margin_bottom = 3
     b.add_theme_stylebox_override("normal", st)
     var hover := st.duplicate()
     hover.bg_color = Color("#4a3027")
     b.add_theme_stylebox_override("hover", hover)
     return b
 
-func _draw_figure() -> void:
-    var s := stage.size
-    stage.draw_rect(Rect2(Vector2.ZERO, s), Color("#38242a"))
-    for row in range(5):
-        var y := float(row) * s.y / 5.0
-        for col in range(4):
-            var x := float(col) * s.x / 4.0 + (s.x / 8.0 if row % 2 == 1 else 0.0)
-            var block := Rect2(Vector2(x, y), Vector2(s.x / 4.0 - 5.0, s.y / 5.0 - 7.0))
-            stage.draw_rect(block, Color("#4a3032"))
-            stage.draw_rect(block, Color("#76504a"), false, 1.2)
-    stage.draw_rect(Rect2(Vector2(0, s.y * 0.78), Vector2(s.x, s.y * 0.22)), Color("#211a20"))
-    stage.draw_arc(Vector2(s.x * 0.5, s.y * 0.35), s.x * 0.42, PI, TAU, 64, Color("#2b2027"), 13.0)
-    stage.draw_rect(Rect2(s.x * 0.16, s.y * 0.30, s.x * 0.68, s.y * 0.28), Color(0.12, 0.08, 0.10, 0.23), false, 3.0)
-    for x in [s.x * 0.16, s.x * 0.70]:
-        stage.draw_rect(Rect2(x, s.y * 0.12, s.x * 0.14, s.y * 0.24), Color("#4a0f20"))
-        stage.draw_rect(Rect2(x, s.y * 0.12, s.x * 0.14, s.y * 0.24), GOLD, false, 2.0)
-        stage.draw_line(Vector2(x - 4.0, s.y * 0.115), Vector2(x + s.x * 0.145, s.y * 0.115), Color("#c18d50"), 4.0)
-        var emblem := PackedVector2Array([Vector2(x + s.x * 0.07, s.y * 0.20), Vector2(x + s.x * 0.10, s.y * 0.27), Vector2(x + s.x * 0.07, s.y * 0.255), Vector2(x + s.x * 0.04, s.y * 0.27)])
-        stage.draw_colored_polygon(emblem, Color("#bd8d48"))
-    for x in [s.x * 0.12, s.x * 0.88]:
-        stage.draw_circle(Vector2(x, s.y * 0.39), 29.0, Color(0.95, 0.43, 0.10, 0.10))
-        stage.draw_rect(Rect2(x - 4.0, s.y * 0.40, 8.0, s.y * 0.09), Color("#3a2118"))
-        stage.draw_colored_polygon(PackedVector2Array([Vector2(x - 12.0, s.y * 0.40), Vector2(x, s.y * 0.365), Vector2(x + 12.0, s.y * 0.40)]), Color("#e7a83e"))
-        stage.draw_colored_polygon(PackedVector2Array([Vector2(x - 6.0, s.y * 0.395), Vector2(x, s.y * 0.365), Vector2(x + 6.0, s.y * 0.395)]), Color("#fff0a5"))
-    # Neutral, featureless atelier mannequin. No sex-specific anatomy.
-    var cx := s.x * 0.5
-    var u := minf(s.y / 780.0, s.x / 330.0)
-    var top := s.y * 0.16
-    var head_w := 24.0 * u
-    var head_h := 34.0 * u
-    var profile_view := view_mode == 2
-    var shoulder_w := 66.0 * u * body_width
-    var waist_w := 42.0 * u * waist_ratio
-    var hip_w := 57.0 * u * body_width
-    if profile_view:
-        shoulder_w *= 0.48
-        waist_w *= 0.52
-        hip_w *= 0.50
-    var shoulder_y := top + 98.0 * u
-    var waist_y := top + 240.0 * u
-    var hip_y := top + 315.0 * u
-    var hem_y := top + 565.0 * u
-    var ankle_y := top + 610.0 * u
-    var head_center := Vector2(cx, top + 27.0 * u)
-    _draw_oval(Rect2(head_center - Vector2(head_w, head_h), Vector2(head_w * 2.0, head_h * 2.0)), Color("#e7dfd2"), GOLD, 2.0 * u)
-    var mannequin := PackedVector2Array([
-        Vector2(cx - 13.0 * u, top + 57.0 * u), Vector2(cx - 14.0 * u, top + 78.0 * u),
-        Vector2(cx - shoulder_w * 0.78, shoulder_y), Vector2(cx - shoulder_w, top + 150.0 * u),
-        Vector2(cx - waist_w, waist_y), Vector2(cx - hip_w, hip_y),
-        Vector2(cx - 22.0 * u, ankle_y), Vector2(cx - 8.0 * u, ankle_y),
-        Vector2(cx - 7.0 * u, hip_y + 28.0 * u), Vector2(cx + 7.0 * u, hip_y + 28.0 * u),
-        Vector2(cx + 8.0 * u, ankle_y), Vector2(cx + 22.0 * u, ankle_y),
-        Vector2(cx + hip_w, hip_y), Vector2(cx + waist_w, waist_y),
-        Vector2(cx + shoulder_w, top + 150.0 * u), Vector2(cx + shoulder_w * 0.78, shoulder_y),
-        Vector2(cx + 14.0 * u, top + 78.0 * u), Vector2(cx + 13.0 * u, top + 57.0 * u)
-    ])
-    stage.draw_colored_polygon(mannequin, Color("#e7dfd2"))
-    stage.draw_polyline(mannequin + PackedVector2Array([mannequin[0]]), Color("#b8a27c"), 1.5 * u, true)
-    if garment_visible[2]:
-        var cape := PackedVector2Array([
-            Vector2(cx - shoulder_w * 0.85, shoulder_y), Vector2(cx - shoulder_w * 0.50, shoulder_y - 8.0 * u),
-            Vector2(cx, shoulder_y + 13.0 * u), Vector2(cx + shoulder_w * 0.50, shoulder_y - 8.0 * u),
-            Vector2(cx + shoulder_w * 0.85, shoulder_y), Vector2(cx + hip_w * 1.45, hem_y + 12.0 * u),
-            Vector2(cx - hip_w * 1.45, hem_y + 12.0 * u)
-        ])
-        stage.draw_colored_polygon(cape, garment_color.darkened(0.48))
-        stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * u, true)
-        for fold in [-1.0, -0.5, 0.5, 1.0]:
-            stage.draw_line(Vector2(cx + fold * shoulder_w * 0.35, shoulder_y + 14.0 * u), Vector2(cx + fold * hip_w * 1.25, hem_y), Color("#806044"), 1.3 * u)
-    for sign in [-1.0, 1.0]:
-        var shoulder := Vector2(cx + sign * shoulder_w * 0.9, shoulder_y + 5.0 * u)
-        var elbow := Vector2(cx + sign * (shoulder_w + 25.0 * u), top + 255.0 * u)
-        var wrist := Vector2(cx + sign * (shoulder_w + 13.0 * u), top + 340.0 * u)
-        stage.draw_line(shoulder, elbow, Color("#e7dfd2"), 17.0 * u, true)
-        stage.draw_line(elbow, wrist, Color("#e7dfd2"), 11.0 * u, true)
-        stage.draw_circle(wrist, 5.5 * u, Color("#e7dfd2"))
-    if garment_visible[0]:
-        var base := PackedVector2Array([
-            Vector2(cx - shoulder_w * 0.82, shoulder_y + 2.0 * u),
-            Vector2(cx - shoulder_w * 0.55, shoulder_y - 7.0 * u),
-            Vector2(cx - 17.0 * u, top + 83.0 * u), Vector2(cx + 17.0 * u, top + 83.0 * u),
-            Vector2(cx + shoulder_w * 0.55, shoulder_y - 7.0 * u),
-            Vector2(cx + shoulder_w * 0.82, shoulder_y + 2.0 * u),
-            Vector2(cx + waist_w, waist_y), Vector2(cx + hip_w * 1.55, hem_y),
-            Vector2(cx - hip_w * 1.55, hem_y), Vector2(cx - waist_w, waist_y)
-        ])
-        stage.draw_colored_polygon(base, garment_color.darkened(0.25))
-        stage.draw_polyline(base + PackedVector2Array([base[0]]), Color("#c6a56b"), 2.0 * u, true)
-        for fold in [-1.0, -0.66, -0.33, 0.33, 0.66, 1.0]:
-            stage.draw_line(Vector2(cx + fold * waist_w * 0.75, waist_y + 5.0 * u), Vector2(cx + fold * hip_w * 1.48, hem_y - 4.0 * u), garment_color.lightened(0.18), 1.6 * u)
-    if garment_visible[1]:
-        var tunic := PackedVector2Array([
-            Vector2(cx - shoulder_w * 0.84, shoulder_y + 1.0 * u),
-            Vector2(cx - shoulder_w * 0.54, shoulder_y - 8.0 * u),
-            Vector2(cx - 19.0 * u, top + 83.0 * u), Vector2(cx + 19.0 * u, top + 83.0 * u),
-            Vector2(cx + shoulder_w * 0.54, shoulder_y - 8.0 * u),
-            Vector2(cx + shoulder_w * 0.84, shoulder_y + 1.0 * u),
-            Vector2(cx + waist_w * 1.05, waist_y),
-            Vector2(cx + hip_w * 1.35, hem_y - 28.0 * u),
-            Vector2(cx - hip_w * 1.35, hem_y - 28.0 * u),
-            Vector2(cx - waist_w * 1.05, waist_y)
-        ])
-        stage.draw_colored_polygon(tunic, garment_color)
-        stage.draw_polyline(tunic + PackedVector2Array([tunic[0]]), Color("#d9bd85"), 2.0 * u, true)
-        var collar := PackedVector2Array([Vector2(cx - 20.0 * u, top + 83.0 * u), Vector2(cx, top + 105.0 * u), Vector2(cx + 20.0 * u, top + 83.0 * u)])
-        stage.draw_polyline(collar, Color("#ead9b4"), 2.0 * u, true)
-        stage.draw_line(Vector2(cx - waist_w, waist_y), Vector2(cx + waist_w, waist_y), Color("#b9985d"), 6.0 * u)
-        for i in range(5):
-            var by := top + (130.0 + i * 22.0) * u
-            stage.draw_circle(Vector2(cx, by), 2.5 * u, Color("#e8d09d"))
-        for fold in [-0.7, -0.35, 0.35, 0.7]:
-            stage.draw_line(Vector2(cx + fold * waist_w, waist_y + 12.0 * u), Vector2(cx + fold * hip_w * 1.25, hem_y - 30.0 * u), garment_color.lightened(0.20), 1.5 * u)
-    stage.draw_line(Vector2(cx - s.x * 0.30, ankle_y + 10.0 * u), Vector2(cx + s.x * 0.30, ankle_y + 10.0 * u), Color(0.05, 0.03, 0.04, 0.65), 8.0 * u)
-
-func _draw_oval(rect: Rect2, fill: Color, outline: Color, width: float) -> void:
-    var center := rect.get_center()
-    var radii := rect.size * 0.5
-    stage.draw_set_transform(center, 0.0, Vector2.ONE)
-    stage.draw_colored_polygon(_ellipse_points(radii, 48), fill)
-    stage.draw_polyline(_ellipse_points(radii, 48, true), outline, width, true)
-    stage.draw_set_transform(Vector2.ZERO)
-
-func _ellipse_points(radii: Vector2, count: int, close := false) -> PackedVector2Array:
-    var pts := PackedVector2Array()
-    for i in range(count + (1 if close else 0)):
-        var a := TAU * float(i % count) / float(count)
-        pts.append(Vector2(cos(a) * radii.x, sin(a) * radii.y))
-    return pts
-
-func _section_label(value: String) -> Label:
-    var l := Label.new()
-    l.text = value
-    l.add_theme_color_override("font_color", GOLD)
-    l.add_theme_font_size_override("font_size", 10)
-    return l
-
-func _button(value: String) -> Button:
-    var b := Button.new()
-    b.text = value
-    b.custom_minimum_size.y = 34
-    b.add_theme_color_override("font_color", IVORY)
-    b.add_theme_color_override("font_hover_color", GOLD)
-    b.add_theme_font_size_override("font_size", 10)
-    var st := StyleBoxFlat.new()
-    st.bg_color = PANEL2
-    st.border_color = Color("#72566a")
-    st.set_border_width_all(1)
-    st.set_corner_radius_all(5)
-    st.content_margin_left = 5
-    st.content_margin_right = 5
-    b.add_theme_stylebox_override("normal", st)
-    var hover := st.duplicate()
-    hover.bg_color = Color("#382a37")
-    b.add_theme_stylebox_override("hover", hover)
-    return b
-
-func _panel_style(p: PanelContainer, color: Color) -> void:
+func _panel_style(panel: PanelContainer, color: Color) -> void:
     var st := StyleBoxFlat.new()
     st.bg_color = color
     st.border_color = Color("#5b4350")
     st.set_border_width_all(1)
-    st.set_corner_radius_all(7)
-    st.content_margin_left = 7
-    st.content_margin_right = 7
-    st.content_margin_top = 7
-    st.content_margin_bottom = 7
-    p.add_theme_stylebox_override("panel", st)
+    st.set_corner_radius_all(6)
+    st.content_margin_left = 5
+    st.content_margin_right = 5
+    st.content_margin_top = 5
+    st.content_margin_bottom = 5
+    panel.add_theme_stylebox_override("panel", st)
 
-func _add_measure(parent: VBoxContainer, caption: String, low: float, high: float, initial: float, callback: Callable) -> HSlider:
+func _add_measure(parent: VBoxContainer, caption: String, low: float, high: float, initial: float, key: String) -> void:
     var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 6)
     parent.add_child(row)
     var label := Label.new()
     label.text = caption
-    label.custom_minimum_size.x = 125
+    label.custom_minimum_size.x = 112
     label.add_theme_color_override("font_color", IVORY)
-    label.add_theme_font_size_override("font_size", 9)
+    label.add_theme_font_size_override("font_size", 10)
     row.add_child(label)
     var slider := HSlider.new()
     slider.min_value = low
@@ -414,57 +411,81 @@ func _add_measure(parent: VBoxContainer, caption: String, low: float, high: floa
     slider.step = 0.01
     slider.value = initial
     slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    slider.value_changed.connect(callback)
+    slider.value_changed.connect(_on_measure.bind(key))
     row.add_child(slider)
-    return slider
+    sliders[key] = slider
 
-func _set_gender(value: int) -> void:
-    gender = value
-    status_text = "FIGURÍN FEMENINO" if gender == 0 else "FIGURÍN MASCULINO"
-    _refresh()
+func _select_part(part: String) -> void:
+    selected_part = part
+    _set_status("PIEZA SELECCIONADA: " + part)
 
 func _set_view(value: int) -> void:
-    view_mode = value
-    status_text = ["VISTA FRONTAL", "VISTA POSTERIOR", "PERFIL IZQUIERDO", "PERFIL DERECHO"][value]
+    view_mode = clampi(value, 0, 3)
     _refresh()
+    _set_status(["VISTA FRONTAL", "VISTA POSTERIOR", "PERFIL IZQUIERDO", "PERFIL DERECHO"][view_mode])
 
-func _select_layer(value: int) -> void:
-    selected_layer = value
-    status_label.text = ["BASE", "TÚNICA", "CAPA"][value]
+func _select_layer(index: int) -> void:
+    selected_layer = index
+    _refresh()
+    _set_status("CAPA ACTIVA: " + ["PRENDA BASE", "SOBRETÚNICA", "MANTO EXTERIOR"][index])
 
 func _toggle_layer(enabled: bool, index: int) -> void:
-    garment_visible[index] = enabled
+    layer_visible[index] = enabled
     _refresh()
 
-func _set_color(value: Color) -> void:
-    garment_color = value
+func _set_color(color: Color) -> void:
+    layer_colors[selected_layer] = color
     _refresh()
+    _set_status("MATERIAL APLICADO A CAPA " + str(selected_layer + 1))
 
-func _on_width(value: float) -> void:
-    body_width = value
-    _refresh()
+func _on_measure(value: float, key: String) -> void:
+    match key:
+        "height": body_height = value
+        "width": body_width = value
+        "shoulders": shoulder_ratio = value
+        "hips": hip_ratio = value
+        "waist": waist_ratio = value
+    if is_instance_valid(stage):
+        stage.queue_redraw()
 
-func _on_height(value: float) -> void:
-    body_height = value
+func _reset_proportions() -> void:
+    body_width = 1.0
+    body_height = 1.0
+    shoulder_ratio = 1.0
+    hip_ratio = 1.0
+    waist_ratio = 1.0
+    for key in sliders:
+        sliders[key].value = 1.0
     _refresh()
-
-func _on_waist(value: float) -> void:
-    waist_ratio = value
-    _refresh()
+    _set_status("PROPORCIONES RESTABLECIDAS")
 
 func _refresh() -> void:
     if is_instance_valid(stage):
         stage.queue_redraw()
     if is_instance_valid(status_label):
-        status_label.text = status_text
+        status_label.text = "● " + selected_part + "    ·    " + ["FRENTE", "ESPALDA", "PERFIL IZQ.", "PERFIL DER."][view_mode] + "    ·    CAPA " + str(selected_layer + 1)
+
+func _set_status(message: String) -> void:
+    if is_instance_valid(status_label):
+        status_label.text = "● " + message
 
 func _save_design() -> void:
-    var data := {"version":"2D-0.1", "gender":gender, "view":view_mode, "body_width":body_width, "body_height":body_height, "waist":waist_ratio, "garment_color":garment_color.to_html(), "layers":garment_visible}
-    var f := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
-    if f:
-        f.store_string(JSON.stringify(data, "\t"))
-        status_text = "DISEÑO GUARDADO EN EL DISPOSITIVO"
+    var data := {
+        "version": "2D-0.2",
+        "view": view_mode,
+        "selected_part": selected_part,
+        "selected_layer": selected_layer,
+        "body_width": body_width,
+        "body_height": body_height,
+        "shoulders": shoulder_ratio,
+        "hips": hip_ratio,
+        "waist": waist_ratio,
+        "layer_colors": [layer_colors[0].to_html(), layer_colors[1].to_html(), layer_colors[2].to_html()],
+        "layers_visible": layer_visible
+    }
+    var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
+    if file:
+        file.store_string(JSON.stringify(data, "\t"))
+        _set_status("DISEÑO GUARDADO EN EL DISPOSITIVO")
     else:
-        status_text = "ERROR AL GUARDAR EL DISEÑO"
-    _refresh()
-
+        _set_status("ERROR AL GUARDAR EL DISEÑO")
