@@ -450,8 +450,29 @@ func _draw_stage() -> void:
             var shoulder_point := Vector2(cx + sign * shoulder * 0.88, shoulder_y + 7.0 * fit)
             var elbow := Vector2(cx + sign * (shoulder + 18.0 * fit), top + 255.0 * fit * sy)
             var wrist := Vector2(cx + sign * (shoulder + 12.0 * fit), top + 335.0 * fit * sy)
-            stage.draw_line(shoulder_point, elbow, Color("#e8e0d4"), 14.0 * fit, true)
-            stage.draw_line(elbow, wrist, Color("#e8e0d4"), 10.0 * fit, true)
+            var upper_arm := PackedVector2Array([
+                shoulder_point + Vector2(-sign * 7.0 * fit, -5.0 * fit),
+                shoulder_point + Vector2(sign * 7.0 * fit, -5.0 * fit),
+                elbow + Vector2(sign * 6.0 * fit, -5.0 * fit),
+                elbow + Vector2(sign * 5.0 * fit, 5.0 * fit),
+                shoulder_point + Vector2(sign * 4.0 * fit, 9.0 * fit)
+            ])
+            stage.draw_colored_polygon(upper_arm, Color("#e8e0d4"))
+            stage.draw_polyline(upper_arm + PackedVector2Array([upper_arm[0]]), Color("#bcb3a7"), 0.9 * fit, true)
+            stage.draw_line(shoulder_point + Vector2(-sign * 2.0 * fit, 0.0), elbow + Vector2(-sign * 2.0 * fit, -2.0 * fit), Color("#fffaf0"), 1.5 * fit)
+            stage.draw_circle(elbow, 6.0 * fit, Color("#e8e0d4"))
+            stage.draw_arc(elbow, 6.0 * fit, 0.0, TAU, 20, Color("#bcb3a7"), 0.9 * fit)
+            var forearm := PackedVector2Array([
+                elbow + Vector2(-sign * 5.0 * fit, -2.0 * fit),
+                elbow + Vector2(sign * 5.0 * fit, -2.0 * fit),
+                wrist + Vector2(sign * 4.0 * fit, 2.0 * fit),
+                wrist + Vector2(sign * 3.0 * fit, 8.0 * fit),
+                wrist + Vector2(-sign * 4.0 * fit, 8.0 * fit),
+                wrist + Vector2(-sign * 5.0 * fit, 2.0 * fit)
+            ])
+            stage.draw_colored_polygon(forearm, Color("#e8e0d4"))
+            stage.draw_polyline(forearm + PackedVector2Array([forearm[0]]), Color("#bcb3a7"), 0.9 * fit, true)
+            stage.draw_line(elbow + Vector2(-sign * 1.5 * fit, 1.0 * fit), wrist + Vector2(-sign * 1.0 * fit, 4.0 * fit), Color("#fffaf0"), 1.2 * fit)
             stage.draw_circle(wrist, 5.0 * fit, Color("#e8e0d4"))
 
     # Acabado de figurín: cuello, hombros, articulaciones, manos y luces de porcelana.
