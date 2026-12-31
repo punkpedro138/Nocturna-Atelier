@@ -569,11 +569,11 @@ func _draw_stage() -> void:
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
 
 func _draw_belt(layer_index: int, center_x: float, y: float, half_width: float, scale: float, profile: bool) -> void:
-    var style := layer_belts[layer_index]
+    var style: int = layer_belts[layer_index]
     if style == 0:
         return
-    var width := [0.0, 5.0, 11.0, 8.0][style] * scale
-    var span := half_width * ([0.0, 1.08, 1.22, 1.15][style])
+    var width: float = [0.0, 5.0, 11.0, 8.0][style] * scale
+    var span: float = half_width * ([0.0, 1.08, 1.22, 1.15][style])
     var leather := Color("#513323") if style != 3 else Color("#38252b")
     if profile:
         var band := Rect2(center_x - 3.0 * scale, y - width * 0.5, 9.0 * scale, width)
@@ -642,11 +642,11 @@ func _draw_hood(center_x: float, shoulder: float, neck_y: float, shoulder_y: flo
         stage.draw_arc(Vector2(center_x, neck_y - 2.0 * scale), 15.0 * scale, PI, TAU, 24, Color("#c9ad84"), 1.5 * scale)
 
 func _draw_garment_details(layer_index: int, center_x: float, shoulder: float, waist: float, neck_y: float, shoulder_y: float, waist_y: float, scale: float, profile: bool) -> void:
-    var color := layer_colors[layer_index].lightened(0.30)
-    var dark := layer_colors[layer_index].darkened(0.28)
-    var sleeve := layer_sleeves[layer_index]
+    var color: Color = layer_colors[layer_index].lightened(0.30)
+    var dark: Color = layer_colors[layer_index].darkened(0.28)
+    var sleeve: int = layer_sleeves[layer_index]
     if sleeve > 0:
-        var length_factor := [0.0, 0.34, 1.0, 0.92][sleeve]
+        var length_factor: float = [0.0, 0.34, 1.0, 0.92][sleeve]
         var flare := 1.0 if sleeve != 3 else 1.65
         if profile:
             var arm_start := Vector2(center_x, shoulder_y + 4.0 * scale)
@@ -663,7 +663,7 @@ func _draw_garment_details(layer_index: int, center_x: float, shoulder: float, w
                 stage.draw_polyline(points + PackedVector2Array([points[0]]), color, 1.2 * scale, true)
                 if sleeve == 3:
                     stage.draw_line(finish + Vector2(-sign * 7.0 * scale, 0), finish + Vector2(sign * 7.0 * scale, 0), GOLD, 1.4 * scale)
-    var neckline := layer_necklines[layer_index]
+    var neckline: int = layer_necklines[layer_index]
     var left := center_x - (shoulder * 0.25 if neckline == 3 else 13.0 * scale)
     var right := center_x + (shoulder * 0.25 if neckline == 3 else 13.0 * scale)
     var y := neck_y + (12.0 if layer_index == 1 else 8.0) * scale
@@ -683,8 +683,8 @@ func _draw_garment_details(layer_index: int, center_x: float, shoulder: float, w
 func _draw_fabric_texture(layer_index: int, center_x: float, start_y: float, end_y: float, half_width: float, scale: float) -> void:
     if end_y <= start_y or half_width <= 0.0:
         return
-    var tint := layer_colors[layer_index].lightened(0.18)
-    var shadow := layer_colors[layer_index].darkened(0.16)
+    var tint: Color = layer_colors[layer_index].lightened(0.18)
+    var shadow: Color = layer_colors[layer_index].darkened(0.16)
     match layer_materials[layer_index]:
         0: # Terciopelo: reflejos largos y suaves.
             for i in range(7):
