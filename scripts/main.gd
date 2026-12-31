@@ -380,6 +380,25 @@ func _draw_stage() -> void:
             ])
             stage.draw_colored_polygon(side_cape, layer_colors[2])
             stage.draw_polyline(side_cape + PackedVector2Array([side_cape[0]]), GOLD, 1.8 * fit, true)
+    # Resaltado visual de la pieza corporal seleccionada en la barra izquierda.
+    var focus_color := Color("#f0c879")
+    match selected_part:
+        "CABEZA":
+            stage.draw_arc(Vector2(cx, top + 27.0 * fit * sy), 29.0 * fit, 0.0, TAU, 48, focus_color, 3.0 * fit)
+        "TORSO":
+            stage.draw_rect(Rect2(cx - shoulder * 0.82, shoulder_y - 4.0 * fit, shoulder * 1.64, waist_y - shoulder_y + 8.0 * fit), focus_color, false, 3.0 * fit)
+        "BRAZOS":
+            for sign in [-1.0, 1.0]:
+                stage.draw_line(Vector2(cx + sign * shoulder * 0.9, shoulder_y), Vector2(cx + sign * (shoulder + 18.0 * fit), top + 335.0 * fit * sy), focus_color, 4.0 * fit)
+        "CINTURA":
+            stage.draw_rect(Rect2(cx - waist * 1.2, waist_y - 10.0 * fit, waist * 2.4, 24.0 * fit), focus_color, false, 3.0 * fit)
+        "CADERA":
+            stage.draw_rect(Rect2(cx - hip * 1.3, hip_y - 12.0 * fit, hip * 2.6, 45.0 * fit), focus_color, false, 3.0 * fit)
+        "PIERNAS":
+            stage.draw_line(Vector2(cx - 12.0 * fit, hip_y + 20.0 * fit), Vector2(cx - 12.0 * fit, ankle_y), focus_color, 3.0 * fit)
+            stage.draw_line(Vector2(cx + 12.0 * fit, hip_y + 20.0 * fit), Vector2(cx + 12.0 * fit, ankle_y), focus_color, 3.0 * fit)
+        "PIES":
+            stage.draw_rect(Rect2(cx - 25.0 * fit, ankle_y - 2.0 * fit, 50.0 * fit, 22.0 * fit), focus_color, false, 3.0 * fit)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
 
 func _draw_oval(rect: Rect2, fill: Color, outline: Color, width: float) -> void:
