@@ -20,6 +20,8 @@ var layer_materials := [0, 2, 0]
 var layer_cuts := [0, 0, 0]
 var layer_sleeves := [0, 0, 0] # sin manga, corta, larga, acampanada
 var layer_necklines := [0, 0, 0] # redondo, cuadrado, V, barco
+var layer_belts := [1, 2, 0] # ninguno, fino, ancho, ornamentado
+var hood_enabled := false
 var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
 var status_label: Label
@@ -228,6 +230,26 @@ func _build_ui() -> void:
         neckline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         neckline.item_selected.connect(_set_neckline.bind(i))
         detail_row.add_child(neckline)
+        var belt_label := Label.new()
+        belt_label.text = "CINTURÓN"
+        belt_label.add_theme_color_override("font_color", MUTED)
+        belt_label.add_theme_font_size_override("font_size", 9)
+        detail_row.add_child(belt_label)
+        var belt := OptionButton.new()
+        for option in ["NINGUNO", "FINO", "ANCHO", "ORNAMENTADO"]:
+            belt.add_item(option)
+        belt.selected = layer_belts[i]
+        belt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        belt.item_selected.connect(_set_belt.bind(i))
+        detail_row.add_child(belt)
+        if i == 2:
+            var hood := CheckBox.new()
+            hood.text = "CAPUCHA"
+            hood.button_pressed = hood_enabled
+            hood.add_theme_color_override("font_color", IVORY)
+            hood.add_theme_font_size_override("font_size", 9)
+            hood.toggled.connect(_set_hood)
+            detail_row.add_child(hood)
     layer_info = Label.new()
     layer_info.add_theme_color_override("font_color", GOLD)
     layer_info.add_theme_font_size_override("font_size", 10)
@@ -398,6 +420,7 @@ func _draw_stage() -> void:
             stage.draw_line(Vector2(cx + f * waist, waist_y), Vector2(cx + f * hip * 1.4, hem_y - 3.0 * fit), layer_colors[0].lightened(0.24), 1.2 * fit)
         _draw_fabric_texture(0, cx, waist_y, hem_y, hip * 1.35, fit)
         _draw_garment_details(0, cx, shoulder, waist, neck_y, shoulder_y, waist_y, fit, false)
+        _draw_belt(0, cx, waist_y, waist, fit, false)
         if layer_embroidery[0]:
             _draw_embroidery_column(cx, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 5, 7.0 * fit)
     if layer_visible[1] and not profile:
@@ -425,6 +448,7 @@ func _draw_stage() -> void:
         stage.draw_line(Vector2(cx - waist, waist_y), Vector2(cx + waist, waist_y), GOLD, 4.0 * fit)
         _draw_fabric_texture(1, cx, waist_y, hem_y - 25.0 * fit, hip * 1.12, fit)
         _draw_garment_details(1, cx, shoulder * 0.88, waist, neck_y, shoulder_y, waist_y, fit, false)
+        _draw_belt(1, cx, waist_y, waist, fit, false)
         for i in range(5):
             stage.draw_circle(Vector2(cx, neck_y + (55.0 + i * 19.0) * fit), 2.0 * fit, Color("#e8d09d"))
         if layer_embroidery[1]:
@@ -450,6 +474,9 @@ func _draw_stage() -> void:
         stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * fit, true)
         _draw_fabric_texture(2, cx, shoulder_y + 15.0 * fit, hem_y, hip * 1.48, fit)
         _draw_garment_details(2, cx, shoulder * 0.92, waist, neck_y, shoulder_y, waist_y, fit, false)
+        _draw_belt(2, cx, waist_y, waist, fit, false)
+        if hood_enabled:
+            _draw_hood(cx, shoulder, neck_y, shoulder_y, fit, false)
         for f in [-0.7, -0.35, 0.35, 0.7]:
             stage.draw_line(Vector2(cx + f * shoulder, shoulder_y + 12.0 * fit), Vector2(cx + f * hip * 1.4, hem_y), layer_colors[2].lightened(0.22), 1.2 * fit)
         if layer_embroidery[2]:
@@ -471,6 +498,7 @@ func _draw_stage() -> void:
             stage.draw_polyline(side_base + PackedVector2Array([side_base[0]]), GOLD, 1.7 * fit, true)
             _draw_fabric_texture(0, edge, waist_y, hem_y, 22.0 * fit, fit)
             _draw_garment_details(0, edge, 18.0 * fit, 18.0 * fit, neck_y, shoulder_y, waist_y, fit, true)
+            _draw_belt(0, edge, waist_y, 18.0 * fit, fit, true)
             if layer_embroidery[0]:
                 _draw_embroidery_column(edge, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 4, 4.0 * fit)
         if layer_visible[1]:
@@ -486,6 +514,7 @@ func _draw_stage() -> void:
             stage.draw_polyline(side_tunic + PackedVector2Array([side_tunic[0]]), Color("#d9bd85"), 1.7 * fit, true)
             _draw_fabric_texture(1, edge, waist_y, hem_y - 24.0 * fit, 18.0 * fit, fit)
             _draw_garment_details(1, edge, 16.0 * fit, 16.0 * fit, neck_y, shoulder_y, waist_y, fit, true)
+            _draw_belt(1, edge, waist_y, 16.0 * fit, fit, true)
             if layer_embroidery[1]:
                 _draw_embroidery_column(edge, neck_y + 72.0 * fit, waist_y - 12.0 * fit, 3, 3.5 * fit)
         if layer_visible[2]:
@@ -499,6 +528,9 @@ func _draw_stage() -> void:
             stage.draw_polyline(side_cape + PackedVector2Array([side_cape[0]]), GOLD, 1.8 * fit, true)
             _draw_fabric_texture(2, edge, shoulder_y + 15.0 * fit, hem_y, 30.0 * fit, fit)
             _draw_garment_details(2, edge, 20.0 * fit, 20.0 * fit, neck_y, shoulder_y, waist_y, fit, true)
+            _draw_belt(2, edge, waist_y, 20.0 * fit, fit, true)
+            if hood_enabled:
+                _draw_hood(edge, 20.0 * fit, neck_y, shoulder_y, fit, true)
             if layer_embroidery[2]:
                 _draw_hem_motif(edge, hem_y - 7.0 * fit, 25.0 * fit, 5, 3.5 * fit)
     # Resaltado visual de la pieza corporal seleccionada en la barra izquierda.
@@ -521,6 +553,53 @@ func _draw_stage() -> void:
         "PIES":
             stage.draw_rect(Rect2(cx - 25.0 * fit, ankle_y - 2.0 * fit, 50.0 * fit, 22.0 * fit), focus_color, false, 3.0 * fit)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
+
+func _draw_belt(layer_index: int, center_x: float, y: float, half_width: float, scale: float, profile: bool) -> void:
+    var style := layer_belts[layer_index]
+    if style == 0:
+        return
+    var width := [0.0, 5.0, 11.0, 8.0][style] * scale
+    var span := half_width * ([0.0, 1.08, 1.22, 1.15][style])
+    var leather := Color("#513323") if style != 3 else Color("#38252b")
+    if profile:
+        var band := Rect2(center_x - 3.0 * scale, y - width * 0.5, 9.0 * scale, width)
+        stage.draw_rect(band, leather)
+        stage.draw_rect(band, GOLD, false, 1.0 * scale)
+        stage.draw_rect(Rect2(center_x, y - 2.5 * scale, 4.0 * scale, 5.0 * scale), GOLD)
+    else:
+        var band := Rect2(center_x - span, y - width * 0.5, span * 2.0, width)
+        stage.draw_rect(band, leather)
+        stage.draw_rect(band, GOLD, false, 1.0 * scale)
+        var buckle := Rect2(center_x - 5.0 * scale, y - 5.0 * scale, 10.0 * scale, 10.0 * scale)
+        stage.draw_rect(buckle, GOLD, false, 2.0 * scale)
+        stage.draw_circle(Vector2(center_x, y), 1.8 * scale, Color("#f5dfad"))
+        if style == 3:
+            for sign in [-1.0, 1.0]:
+                for i in range(3):
+                    stage.draw_circle(Vector2(center_x + sign * (12.0 + i * 7.0) * scale, y), 1.5 * scale, Color("#e5c17d"))
+
+func _draw_hood(center_x: float, shoulder: float, neck_y: float, shoulder_y: float, scale: float, profile: bool) -> void:
+    var hood_color := Color("#34202a")
+    if profile:
+        var hood := PackedVector2Array([
+            Vector2(center_x - 13.0 * scale, neck_y + 5.0 * scale),
+            Vector2(center_x + 14.0 * scale, neck_y - 17.0 * scale),
+            Vector2(center_x + 28.0 * scale, shoulder_y + 8.0 * scale),
+            Vector2(center_x + 8.0 * scale, shoulder_y + 15.0 * scale)
+        ])
+        stage.draw_colored_polygon(hood, hood_color)
+        stage.draw_polyline(hood + PackedVector2Array([hood[0]]), GOLD, 1.5 * scale, true)
+    else:
+        var hood := PackedVector2Array([
+            Vector2(center_x - 18.0 * scale, neck_y + 8.0 * scale),
+            Vector2(center_x - 24.0 * scale, neck_y - 17.0 * scale),
+            Vector2(center_x, neck_y - 35.0 * scale),
+            Vector2(center_x + 24.0 * scale, neck_y - 17.0 * scale),
+            Vector2(center_x + 18.0 * scale, neck_y + 8.0 * scale)
+        ])
+        stage.draw_colored_polygon(hood, hood_color)
+        stage.draw_polyline(hood + PackedVector2Array([hood[0]]), GOLD, 1.5 * scale, true)
+        stage.draw_arc(Vector2(center_x, neck_y - 2.0 * scale), 15.0 * scale, PI, TAU, 24, Color("#c9ad84"), 1.5 * scale)
 
 func _draw_garment_details(layer_index: int, center_x: float, shoulder: float, waist: float, neck_y: float, shoulder_y: float, waist_y: float, scale: float, profile: bool) -> void:
     var color := layer_colors[layer_index].lightened(0.30)
@@ -720,6 +799,16 @@ func _set_neckline(index: int, layer_index: int) -> void:
     _refresh()
     _set_status("CUELLO ACTUALIZADO EN CAPA " + str(layer_index + 1))
 
+func _set_belt(index: int, layer_index: int) -> void:
+    layer_belts[layer_index] = index
+    _refresh()
+    _set_status("CINTURÓN ACTUALIZADO EN CAPA " + str(layer_index + 1))
+
+func _set_hood(enabled: bool) -> void:
+    hood_enabled = enabled
+    _refresh()
+    _set_status("CAPUCHA " + ("ACTIVADA" if enabled else "DESACTIVADA"))
+
 func _set_color(color: Color) -> void:
     layer_colors[selected_layer] = color
     _refresh()
@@ -808,6 +897,11 @@ func _load_design() -> void:
     if necklines is Array and necklines.size() >= 3:
         for i in range(3):
             layer_necklines[i] = clampi(int(necklines[i]), 0, 3)
+    var belts = data.get("layers_belts", [])
+    if belts is Array and belts.size() >= 3:
+        for i in range(3):
+            layer_belts[i] = clampi(int(belts[i]), 0, 3)
+    hood_enabled = bool(data.get("hood_enabled", false))
 
 func _save_design() -> void:
     var data := {
@@ -826,7 +920,9 @@ func _save_design() -> void:
         "layers_materials": layer_materials,
         "layers_cuts": layer_cuts,
         "layers_sleeves": layer_sleeves,
-        "layers_necklines": layer_necklines
+        "layers_necklines": layer_necklines,
+        "layers_belts": layer_belts,
+        "hood_enabled": hood_enabled
     }
     var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
     if file:
