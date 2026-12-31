@@ -382,7 +382,39 @@ func _draw_stage() -> void:
         head_w *= 0.60
 
     var head_center := Vector2(cx, top + 27.0 * fit * sy)
-    _draw_oval(Rect2(head_center - Vector2(head_w, head_h), Vector2(head_w * 2.0, head_h * 2.0)), Color("#e8e0d4"), GOLD, 1.5 * fit)
+    # Cabeza de maniquí de atelier: cráneo, sienes y mandíbula modelados en porcelana.
+    var head_outline := PackedVector2Array([
+        head_center + Vector2(0.0, -head_h),
+        head_center + Vector2(head_w * 0.62, -head_h * 0.88),
+        head_center + Vector2(head_w * 0.96, -head_h * 0.48),
+        head_center + Vector2(head_w, -head_h * 0.05),
+        head_center + Vector2(head_w * 0.88, head_h * 0.42),
+        head_center + Vector2(head_w * 0.58, head_h * 0.76),
+        head_center + Vector2(head_w * 0.25, head_h * 0.96),
+        head_center + Vector2(0.0, head_h),
+        head_center + Vector2(-head_w * 0.25, head_h * 0.96),
+        head_center + Vector2(-head_w * 0.58, head_h * 0.76),
+        head_center + Vector2(-head_w * 0.88, head_h * 0.42),
+        head_center + Vector2(-head_w, -head_h * 0.05),
+        head_center + Vector2(-head_w * 0.96, -head_h * 0.48),
+        head_center + Vector2(-head_w * 0.62, -head_h * 0.88)
+    ])
+    stage.draw_colored_polygon(head_outline, Color("#eee8dc"))
+    stage.draw_polyline(head_outline + PackedVector2Array([head_outline[0]]), Color("#b99a68"), 1.7 * fit, true)
+    # Planos laterales y luz frontal: busto esculpido, sin rasgos faciales.
+    stage.draw_colored_polygon(PackedVector2Array([
+        head_center + Vector2(0.0, -head_h * 0.84),
+        head_center + Vector2(head_w * 0.60, -head_h * 0.72),
+        head_center + Vector2(head_w * 0.82, head_h * 0.38),
+        head_center + Vector2(head_w * 0.28, head_h * 0.86),
+        head_center + Vector2(0.0, head_h * 0.92)
+    ]), Color("#d5cabb"))
+    stage.draw_line(head_center + Vector2(-head_w * 0.42, -head_h * 0.62), head_center + Vector2(-head_w * 0.58, head_h * 0.42), Color("#fffaf0"), 1.6 * fit)
+    if not profile:
+        for sign in [-1.0, 1.0]:
+            var ear_center := head_center + Vector2(sign * head_w * 0.96, head_h * 0.04)
+            stage.draw_circle(ear_center, 3.4 * fit, Color("#e5ddcf"))
+            stage.draw_arc(ear_center, 3.4 * fit, 0.0, TAU, 16, Color("#b99a68"), 0.8 * fit)
     # Silueta continua, lisa y sin anatomía sexual.
     var body := PackedVector2Array([
         Vector2(cx - 12.0 * fit, neck_y), Vector2(cx - shoulder * 0.78, shoulder_y - 8.0 * fit),
