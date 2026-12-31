@@ -962,13 +962,16 @@ func _panel_style(panel: PanelContainer, color: Color) -> void:
 
 func _add_measure(parent: VBoxContainer, caption: String, low: float, high: float, initial: float, key: String) -> void:
     var row := HBoxContainer.new()
-    row.add_theme_constant_override("separation", 6)
+    row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.custom_minimum_size.y = 34
+    row.add_theme_constant_override("separation", 8)
     parent.add_child(row)
     var label := Label.new()
     label.text = caption
     label.custom_minimum_size.x = 112
+    label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     label.add_theme_color_override("font_color", IVORY)
-    label.add_theme_font_size_override("font_size", 10)
+    label.add_theme_font_size_override("font_size", 13)
     row.add_child(label)
     var slider := HSlider.new()
     slider.min_value = low
@@ -976,6 +979,9 @@ func _add_measure(parent: VBoxContainer, caption: String, low: float, high: floa
     slider.step = 0.01
     slider.value = initial
     slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    slider.custom_minimum_size = Vector2(220, 30)
+    slider.size_flags_stretch_ratio = 1.0
+    slider.focus_mode = Control.FOCUS_ALL
     slider.value_changed.connect(_on_measure.bind(key))
     row.add_child(slider)
     sliders[key] = slider
