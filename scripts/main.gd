@@ -311,7 +311,7 @@ func _draw_stage() -> void:
             stage.draw_circle(wrist, 5.0 * fit, Color("#e8e0d4"))
 
     # Prendas dibujadas de dentro hacia fuera: base, sobretúnica y manto.
-    if layer_visible[0]:
+    if layer_visible[0] and not profile:
         var base := PackedVector2Array([
             Vector2(cx - shoulder * 0.82, shoulder_y), Vector2(cx - 16.0 * fit, neck_y + 8.0 * fit),
             Vector2(cx + 16.0 * fit, neck_y + 8.0 * fit), Vector2(cx + shoulder * 0.82, shoulder_y),
@@ -322,7 +322,7 @@ func _draw_stage() -> void:
         stage.draw_polyline(base + PackedVector2Array([base[0]]), GOLD, 1.8 * fit, true)
         for f in [-0.8, -0.4, 0.0, 0.4, 0.8]:
             stage.draw_line(Vector2(cx + f * waist, waist_y), Vector2(cx + f * hip * 1.4, hem_y - 3.0 * fit), layer_colors[0].lightened(0.24), 1.2 * fit)
-    if layer_visible[1]:
+    if layer_visible[1] and not profile:
         var tunic := PackedVector2Array([
             Vector2(cx - shoulder * 0.72, shoulder_y + 3.0 * fit), Vector2(cx - 14.0 * fit, neck_y + 12.0 * fit),
             Vector2(cx + 14.0 * fit, neck_y + 12.0 * fit), Vector2(cx + shoulder * 0.72, shoulder_y + 3.0 * fit),
@@ -334,7 +334,7 @@ func _draw_stage() -> void:
         stage.draw_line(Vector2(cx - waist, waist_y), Vector2(cx + waist, waist_y), GOLD, 4.0 * fit)
         for i in range(5):
             stage.draw_circle(Vector2(cx, neck_y + (55.0 + i * 19.0) * fit), 2.0 * fit, Color("#e8d09d"))
-    if layer_visible[2]:
+    if layer_visible[2] and not profile:
         var cape := PackedVector2Array([
             Vector2(cx - shoulder * 0.85, shoulder_y), Vector2(cx - shoulder * 0.42, shoulder_y - 7.0 * fit),
             Vector2(cx, shoulder_y + 15.0 * fit), Vector2(cx + shoulder * 0.42, shoulder_y - 7.0 * fit),
@@ -346,6 +346,40 @@ func _draw_stage() -> void:
         for f in [-0.7, -0.35, 0.35, 0.7]:
             stage.draw_line(Vector2(cx + f * shoulder, shoulder_y + 12.0 * fit), Vector2(cx + f * hip * 1.4, hem_y), layer_colors[2].lightened(0.22), 1.2 * fit)
 
+    if profile:
+        var direction := -1.0 if view_mode == 2 else 1.0
+        var edge := cx + direction * 17.0 * fit
+        if layer_visible[0]:
+            var side_base := PackedVector2Array([
+                Vector2(edge - direction * 13.0 * fit, neck_y + 12.0 * fit),
+                Vector2(edge + direction * 13.0 * fit, neck_y + 12.0 * fit),
+                Vector2(edge + direction * 20.0 * fit, waist_y),
+                Vector2(edge + direction * 25.0 * fit, hem_y),
+                Vector2(edge - direction * 25.0 * fit, hem_y),
+                Vector2(edge - direction * 18.0 * fit, waist_y)
+            ])
+            stage.draw_colored_polygon(side_base, layer_colors[0])
+            stage.draw_polyline(side_base + PackedVector2Array([side_base[0]]), GOLD, 1.7 * fit, true)
+        if layer_visible[1]:
+            var side_tunic := PackedVector2Array([
+                Vector2(edge - direction * 11.0 * fit, neck_y + 17.0 * fit),
+                Vector2(edge + direction * 11.0 * fit, neck_y + 17.0 * fit),
+                Vector2(edge + direction * 17.0 * fit, waist_y),
+                Vector2(edge + direction * 20.0 * fit, hem_y - 24.0 * fit),
+                Vector2(edge - direction * 20.0 * fit, hem_y - 24.0 * fit),
+                Vector2(edge - direction * 15.0 * fit, waist_y)
+            ])
+            stage.draw_colored_polygon(side_tunic, layer_colors[1])
+            stage.draw_polyline(side_tunic + PackedVector2Array([side_tunic[0]]), Color("#d9bd85"), 1.7 * fit, true)
+        if layer_visible[2]:
+            var side_cape := PackedVector2Array([
+                Vector2(edge - direction * 15.0 * fit, shoulder_y),
+                Vector2(edge + direction * 15.0 * fit, shoulder_y),
+                Vector2(edge + direction * 34.0 * fit, hem_y + 8.0 * fit),
+                Vector2(edge - direction * 34.0 * fit, hem_y + 8.0 * fit)
+            ])
+            stage.draw_colored_polygon(side_cape, layer_colors[2])
+            stage.draw_polyline(side_cape + PackedVector2Array([side_cape[0]]), GOLD, 1.8 * fit, true)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
 
 func _draw_oval(rect: Rect2, fill: Color, outline: Color, width: float) -> void:
