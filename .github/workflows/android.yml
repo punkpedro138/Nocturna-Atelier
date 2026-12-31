@@ -51,6 +51,21 @@ jobs:
           unzip -q templates.tpz -d templates
           cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
+      - name: Configure Godot Android paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt"
+          find android/build -maxdepth 2 -type f | head -30
+
       - name: Import project
         run: Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
 
@@ -65,7 +80,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "Android" build/NOCTURNA_Atelier.apk
+          Godot_v4.3-stable_linux.x86_64 --headless --verbose --path . --export-debug "Android" build/NOCTURNA_Atelier.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
