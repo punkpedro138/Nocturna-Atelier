@@ -17,6 +17,7 @@ var waist_ratio := 1.0
 var layer_visible := [true, true, true]
 var layer_embroidery := [true, true, false]
 var layer_materials := [0, 2, 0]
+var layer_cuts := [0, 0, 0]
 var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
 var status_label: Label
@@ -177,6 +178,15 @@ func _build_ui() -> void:
         check.add_theme_color_override("font_color", IVORY)
         check.toggled.connect(_toggle_layer.bind(i))
         row.add_child(check)
+        var cut := OptionButton.new()
+        cut.add_item("CLÁSICO")
+        cut.add_item("AMPLIO")
+        cut.add_item("ENTALLADO")
+        cut.add_item("ACAMPANADO")
+        cut.selected = layer_cuts[i]
+        cut.custom_minimum_size.x = 105
+        cut.item_selected.connect(_set_cut.bind(i))
+        row.add_child(cut)
         var stitch := CheckBox.new()
         stitch.text = "BORDADO"
         stitch.button_pressed = layer_embroidery[i]
@@ -339,6 +349,19 @@ func _draw_stage() -> void:
             Vector2(cx + waist * 1.10, waist_y), Vector2(cx + hip * 1.55, hem_y),
             Vector2(cx - hip * 1.55, hem_y), Vector2(cx - waist * 1.10, waist_y)
         ])
+        if layer_cuts[0] == 1:
+            base[4].x = cx + hip * 1.85
+            base[5].x = cx + hip * 2.05
+            base[6].x = cx - hip * 2.05
+            base[7].x = cx - hip * 1.85
+        elif layer_cuts[0] == 2:
+            base[4].x = cx + waist * 0.88
+            base[5].x = cx + hip * 1.25
+            base[6].x = cx - hip * 1.25
+            base[7].x = cx - waist * 0.88
+        elif layer_cuts[0] == 3:
+            base[5].x = cx + hip * 2.15
+            base[6].x = cx - hip * 2.15
         stage.draw_colored_polygon(base, layer_colors[0])
         stage.draw_polyline(base + PackedVector2Array([base[0]]), GOLD, 1.8 * fit, true)
         for f in [-0.8, -0.4, 0.0, 0.4, 0.8]:
@@ -353,6 +376,19 @@ func _draw_stage() -> void:
             Vector2(cx + waist * 1.02, waist_y), Vector2(cx + hip * 1.28, hem_y - 25.0 * fit),
             Vector2(cx - hip * 1.28, hem_y - 25.0 * fit), Vector2(cx - waist * 1.02, waist_y)
         ])
+        if layer_cuts[1] == 1:
+            tunic[4].x = cx + waist * 1.30
+            tunic[5].x = cx + hip * 1.65
+            tunic[6].x = cx - hip * 1.65
+            tunic[7].x = cx - waist * 1.30
+        elif layer_cuts[1] == 2:
+            tunic[4].x = cx + waist * 0.82
+            tunic[5].x = cx + hip * 1.12
+            tunic[6].x = cx - hip * 1.12
+            tunic[7].x = cx - waist * 0.82
+        elif layer_cuts[1] == 3:
+            tunic[5].x = cx + hip * 1.9
+            tunic[6].x = cx - hip * 1.9
         stage.draw_colored_polygon(tunic, layer_colors[1])
         stage.draw_polyline(tunic + PackedVector2Array([tunic[0]]), Color("#d9bd85"), 1.8 * fit, true)
         stage.draw_line(Vector2(cx - waist, waist_y), Vector2(cx + waist, waist_y), GOLD, 4.0 * fit)
@@ -369,6 +405,15 @@ func _draw_stage() -> void:
             Vector2(cx + shoulder * 0.85, shoulder_y), Vector2(cx + hip * 1.62, hem_y + 8.0 * fit),
             Vector2(cx - hip * 1.62, hem_y + 8.0 * fit)
         ])
+        if layer_cuts[2] == 1:
+            cape[5].x = cx + hip * 2.0
+            cape[6].x = cx - hip * 2.0
+        elif layer_cuts[2] == 2:
+            cape[5].x = cx + hip * 1.25
+            cape[6].x = cx - hip * 1.25
+        elif layer_cuts[2] == 3:
+            cape[5].x = cx + hip * 2.25
+            cape[6].x = cx - hip * 2.25
         stage.draw_colored_polygon(cape, layer_colors[2])
         stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * fit, true)
         _draw_fabric_texture(2, cx, shoulder_y + 15.0 * fit, hem_y, hip * 1.48, fit)
@@ -584,6 +629,12 @@ func _toggle_embroidery(enabled: bool, index: int) -> void:
     layer_embroidery[index] = enabled
     _refresh()
 
+func _set_cut(index: int, layer_index: int) -> void:
+    layer_cuts[layer_index] = index
+    if is_instance_valid(stage):
+        stage.queue_redraw()
+    _set_status("CORTE ACTUALIZADO EN CAPA " + str(layer_index + 1))
+
 func _set_color(color: Color) -> void:
     layer_colors[selected_layer] = color
     _refresh()
@@ -660,6 +711,10 @@ func _load_design() -> void:
     if materials is Array and materials.size() >= 3:
         for i in range(3):
             layer_materials[i] = clampi(int(materials[i]), 0, 3)
+    var cuts = data.get("layers_cuts", [])
+    if cuts is Array and cuts.size() >= 3:
+        for i in range(3):
+            layer_cuts[i] = clampi(int(cuts[i]), 0, 3)
 
 func _save_design() -> void:
     var data := {
@@ -675,7 +730,8 @@ func _save_design() -> void:
         "layer_colors": [layer_colors[0].to_html(), layer_colors[1].to_html(), layer_colors[2].to_html()],
         "layers_visible": layer_visible,
         "layers_embroidery": layer_embroidery,
-        "layers_materials": layer_materials
+        "layers_materials": layer_materials,
+        "layers_cuts": layer_cuts
     }
     var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
     if file:
