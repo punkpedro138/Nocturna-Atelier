@@ -1017,18 +1017,25 @@ func _add_measure(parent: VBoxContainer, caption: String, low: float, high: floa
     label.custom_minimum_size.x = 126
     label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     label.add_theme_color_override("font_color", IVORY)
-    label.add_theme_font_size_override("font_size", 13)
+    label.add_theme_font_size_override("font_size", 14)
     row.add_child(label)
+    var value_label := Label.new()
+    value_label.text = "%.2f" % initial
+    value_label.custom_minimum_size.x = 48
+    value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    value_label.add_theme_color_override("font_color", GOLD)
+    value_label.add_theme_font_size_override("font_size", 14)
+    row.add_child(value_label)
     var slider := HSlider.new()
     slider.min_value = low
     slider.max_value = high
     slider.step = 0.01
     slider.value = initial
     slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    slider.custom_minimum_size = Vector2(220, 30)
+    slider.custom_minimum_size = Vector2(220, 36)
     slider.size_flags_stretch_ratio = 1.0
     slider.focus_mode = Control.FOCUS_ALL
-    slider.value_changed.connect(_on_measure.bind(key))
+    slider.value_changed.connect(_on_measure.bind(key, value_label))
     row.add_child(slider)
     sliders[key] = slider
 
@@ -1206,7 +1213,9 @@ func _set_material(index: int) -> void:
         stage.queue_redraw()
     _set_status("TEXTIL: " + ["TERCIOPELO", "LINO", "SATÉN", "BROCADO"][index])
 
-func _on_measure(value: float, key: String) -> void:
+func _on_measure(value: float, key: String, value_label: Label = null) -> void:
+    if is_instance_valid(value_label):
+        value_label.text = "%.2f" % value
     match key:
         "height": body_height = value
         "width": body_width = value
