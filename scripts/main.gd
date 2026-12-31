@@ -76,20 +76,27 @@ func _build_ui() -> void:
 
     # Única barra de selección corporal: siempre a la izquierda.
     var left := PanelContainer.new()
-    left.custom_minimum_size.x = 112
+    left.custom_minimum_size.x = 116
+    left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     _panel_style(left, Color("#171319"))
     work.add_child(left)
+    var rail_scroll := ScrollContainer.new()
+    rail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    left.add_child(rail_scroll)
     var rail := VBoxContainer.new()
-    rail.add_theme_constant_override("separation", 7)
-    left.add_child(rail)
+    rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    rail.add_theme_constant_override("separation", 6)
+    rail_scroll.add_child(rail)
     var rail_title := _section_label("PIEZAS")
     rail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     rail.add_child(rail_title)
     var parts := ["COMPLETO", "CABEZA", "TORSO", "BRAZOS", "CINTURA", "CADERA", "PIERNAS", "PIES"]
     for part in parts:
         var b := _ornate_button(part)
-        b.custom_minimum_size = Vector2(100, 50)
-        b.add_theme_font_size_override("font_size", 14)
+        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        b.custom_minimum_size = Vector2(0, 48)
+        b.add_theme_font_size_override("font_size", 12)
         b.pressed.connect(_select_part.bind(part))
         rail.add_child(b)
 
@@ -353,8 +360,8 @@ func _draw_stage() -> void:
             var r := Rect2(Vector2(col * s.x / 6.0 - offset, row * s.y / 9.0), Vector2(s.x / 6.0 - 2.0, s.y / 9.0 - 2.0))
             stage.draw_rect(r, Color("#3d2a30"))
             stage.draw_rect(r, Color("#654448"), false, 1.0)
-    stage.draw_rect(Rect2(Vector2(s.x * 0.08, s.y * 0.08), Vector2(s.x * 0.84, s.y * 0.78)), Color("#201820"), false, 5.0)
-    stage.draw_arc(Vector2(s.x * 0.5, s.y * 0.34), s.x * 0.39, PI, TAU, 64, Color("#b08a55"), 5.0)
+    # Arco decorativo sin marco rectangular superpuesto sobre el figurín.
+    stage.draw_arc(Vector2(s.x * 0.5, s.y * 0.34), s.x * 0.39, PI, TAU, 64, Color("#b08a55"), 3.0)
     stage.draw_rect(Rect2(0, s.y * 0.86, s.x, s.y * 0.14), Color("#21191e"))
     # Estandartes y antorchas laterales.
     for x in [s.x * 0.12, s.x * 0.76]:
