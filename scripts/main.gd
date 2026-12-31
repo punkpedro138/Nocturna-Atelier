@@ -16,16 +16,20 @@ var hip_ratio := 1.0
 var waist_ratio := 1.0
 var layer_visible := [true, true, true]
 var layer_embroidery := [true, true, false]
+var layer_materials := [0, 2, 0]
 var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
 var status_label: Label
 var layer_info: Label
 var swatch_grid: GridContainer
+var material_picker: OptionButton
 var sliders: Dictionary = {}
 
 func _ready() -> void:
     _load_design()
     _build_ui()
+    if is_instance_valid(material_picker):
+        material_picker.select(layer_materials[selected_layer])
     _refresh()
 
 func _build_ui() -> void:
@@ -193,7 +197,16 @@ func _build_ui() -> void:
     garment_note.add_theme_color_override("font_color", MUTED)
     garment_page.add_child(garment_note)
 
-    material_page.add_child(_section_label("PALETA DE MATERIALES Y TONOS"))
+    material_page.add_child(_section_label("MATERIAL DE LA CAPA ACTIVA"))
+    material_picker = OptionButton.new()
+    material_picker.add_item("TERCIOPELO")
+    material_picker.add_item("LINO")
+    material_picker.add_item("SATÉN")
+    material_picker.add_item("BROCAD0")
+    material_picker.item_selected.connect(_set_material)
+    material_picker.custom_minimum_size.y = 34
+    material_page.add_child(material_picker)
+    material_page.add_child(_section_label("PALETA DE TONOS"))
     layer_info = Label.new()
     layer_info.text = "Color aplicado a la capa activa"
     layer_info.add_theme_color_override("font_color", MUTED)
@@ -330,6 +343,7 @@ func _draw_stage() -> void:
         stage.draw_polyline(base + PackedVector2Array([base[0]]), GOLD, 1.8 * fit, true)
         for f in [-0.8, -0.4, 0.0, 0.4, 0.8]:
             stage.draw_line(Vector2(cx + f * waist, waist_y), Vector2(cx + f * hip * 1.4, hem_y - 3.0 * fit), layer_colors[0].lightened(0.24), 1.2 * fit)
+        _draw_fabric_texture(0, cx, waist_y, hem_y, hip * 1.35, fit)
         if layer_embroidery[0]:
             _draw_embroidery_column(cx, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 5, 7.0 * fit)
     if layer_visible[1] and not profile:
@@ -342,6 +356,7 @@ func _draw_stage() -> void:
         stage.draw_colored_polygon(tunic, layer_colors[1])
         stage.draw_polyline(tunic + PackedVector2Array([tunic[0]]), Color("#d9bd85"), 1.8 * fit, true)
         stage.draw_line(Vector2(cx - waist, waist_y), Vector2(cx + waist, waist_y), GOLD, 4.0 * fit)
+        _draw_fabric_texture(1, cx, waist_y, hem_y - 25.0 * fit, hip * 1.12, fit)
         for i in range(5):
             stage.draw_circle(Vector2(cx, neck_y + (55.0 + i * 19.0) * fit), 2.0 * fit, Color("#e8d09d"))
         if layer_embroidery[1]:
@@ -356,6 +371,7 @@ func _draw_stage() -> void:
         ])
         stage.draw_colored_polygon(cape, layer_colors[2])
         stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * fit, true)
+        _draw_fabric_texture(2, cx, shoulder_y + 15.0 * fit, hem_y, hip * 1.48, fit)
         for f in [-0.7, -0.35, 0.35, 0.7]:
             stage.draw_line(Vector2(cx + f * shoulder, shoulder_y + 12.0 * fit), Vector2(cx + f * hip * 1.4, hem_y), layer_colors[2].lightened(0.22), 1.2 * fit)
         if layer_embroidery[2]:
@@ -415,6 +431,30 @@ func _draw_stage() -> void:
         "PIES":
             stage.draw_rect(Rect2(cx - 25.0 * fit, ankle_y - 2.0 * fit, 50.0 * fit, 22.0 * fit), focus_color, false, 3.0 * fit)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
+
+func _draw_fabric_texture(layer_index: int, center_x: float, start_y: float, end_y: float, half_width: float, scale: float) -> void:
+    if end_y <= start_y or half_width <= 0.0:
+        return
+    var tint := layer_colors[layer_index].lightened(0.18)
+    var shadow := layer_colors[layer_index].darkened(0.16)
+    match layer_materials[layer_index]:
+        0: # Terciopelo: reflejos largos y suaves.
+            for i in range(7):
+                var x := center_x - half_width * 0.82 + float(i) * half_width * 0.27
+                stage.draw_line(Vector2(x, start_y), Vector2(x, end_y), tint if i % 2 == 0 else shadow, 1.6 * scale)
+        1: # Lino: trama horizontal discreta.
+            for i in range(12):
+                var y := lerpf(start_y, end_y, float(i + 1) / 13.0)
+                stage.draw_line(Vector2(center_x - half_width * 0.82, y), Vector2(center_x + half_width * 0.82, y), shadow, 0.8 * scale)
+        2: # Satén: una banda de luz lateral.
+            stage.draw_line(Vector2(center_x + half_width * 0.32, start_y), Vector2(center_x + half_width * 0.48, end_y), tint, 3.0 * scale)
+            stage.draw_line(Vector2(center_x + half_width * 0.40, start_y), Vector2(center_x + half_width * 0.56, end_y), Color(tint, 0.45), 1.2 * scale)
+        3: # Brocado: pequeños rombos repetidos.
+            for i in range(6):
+                var y := lerpf(start_y + 8.0 * scale, end_y - 8.0 * scale, float(i) / 5.0)
+                var x := center_x + (half_width * 0.38 if i % 2 == 0 else -half_width * 0.38)
+                var diamond := PackedVector2Array([Vector2(x, y - 4.0 * scale), Vector2(x + 3.0 * scale, y), Vector2(x, y + 4.0 * scale), Vector2(x - 3.0 * scale, y), Vector2(x, y - 4.0 * scale)])
+                stage.draw_polyline(diamond, Color("#d8b978"), 1.0 * scale, true)
 
 func _draw_embroidery_column(center_x: float, start_y: float, end_y: float, count: int, radius: float) -> void:
     if end_y <= start_y or count <= 0:
@@ -522,6 +562,8 @@ func _set_view(value: int) -> void:
 
 func _select_layer(index: int) -> void:
     selected_layer = index
+    if is_instance_valid(material_picker):
+        material_picker.select(layer_materials[selected_layer])
     _refresh()
     _set_status("CAPA ACTIVA: " + ["PRENDA BASE", "SOBRETÚNICA", "MANTO EXTERIOR"][index])
 
@@ -536,7 +578,13 @@ func _toggle_embroidery(enabled: bool, index: int) -> void:
 func _set_color(color: Color) -> void:
     layer_colors[selected_layer] = color
     _refresh()
-    _set_status("MATERIAL APLICADO A CAPA " + str(selected_layer + 1))
+    _set_status("TONO APLICADO A CAPA " + str(selected_layer + 1))
+
+func _set_material(index: int) -> void:
+    layer_materials[selected_layer] = index
+    if is_instance_valid(stage):
+        stage.queue_redraw()
+    _set_status("TEXTIL: " + ["TERCIOPELO", "LINO", "SATÉN", "BROCAD0"][index])
 
 func _on_measure(value: float, key: String) -> void:
     match key:
@@ -599,6 +647,10 @@ func _load_design() -> void:
     if embroidery is Array and embroidery.size() >= 3:
         for i in range(3):
             layer_embroidery[i] = bool(embroidery[i])
+    var materials = data.get("layers_materials", [])
+    if materials is Array and materials.size() >= 3:
+        for i in range(3):
+            layer_materials[i] = clampi(int(materials[i]), 0, 3)
 
 func _save_design() -> void:
     var data := {
@@ -613,7 +665,8 @@ func _save_design() -> void:
         "waist": waist_ratio,
         "layer_colors": [layer_colors[0].to_html(), layer_colors[1].to_html(), layer_colors[2].to_html()],
         "layers_visible": layer_visible,
-        "layers_embroidery": layer_embroidery
+        "layers_embroidery": layer_embroidery,
+        "layers_materials": layer_materials
     }
     var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
     if file:
