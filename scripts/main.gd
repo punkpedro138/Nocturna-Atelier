@@ -45,7 +45,7 @@ func _build_ui() -> void:
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.add_theme_constant_override("separation", 5)
     var ui_theme := Theme.new()
-    ui_theme.default_font_size = 14
+    ui_theme.default_font_size = 16
     root.theme = ui_theme
     add_child(root)
 
@@ -178,12 +178,14 @@ func _build_ui() -> void:
     garment_page.add_child(_section_label("BIBLIOTECA HISTÓRICA · PRENDAS Y SILUETAS"))
     catalog_era_picker = OptionButton.new()
     catalog_era_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _style_option_button(catalog_era_picker)
     for era in ["ANTIGÜEDAD · ANTES DE CRISTO", "ANTIGÜEDAD CLÁSICA", "EDAD MEDIA", "RENACIMIENTO", "BARROCO Y ROCOCÓ", "SIGLO XIX", "1900–1940", "1940–2000", "FUTURO · CYBERPUNK"]:
         catalog_era_picker.add_item(era)
     catalog_era_picker.item_selected.connect(_populate_catalog_items)
     garment_page.add_child(catalog_era_picker)
     catalog_item_picker = OptionButton.new()
     catalog_item_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _style_option_button(catalog_item_picker)
     catalog_item_picker.custom_minimum_size.y = 36
     catalog_item_picker.item_selected.connect(_apply_catalog_item)
     garment_page.add_child(catalog_item_picker)
@@ -209,6 +211,7 @@ func _build_ui() -> void:
         row.add_child(check)
         var cut := OptionButton.new()
         cut.add_item("CLÁSICO")
+        _style_option_button(cut)
         cut.add_item("AMPLIO")
         cut.add_item("ENTALLADO")
         cut.add_item("ACAMPANADO")
@@ -238,6 +241,7 @@ func _build_ui() -> void:
         detail_row.add_child(sleeve_label)
         var sleeve := OptionButton.new()
         for option in ["SIN MANGA", "CORTA", "LARGA", "ACAMPANADA"]:
+        _style_option_button(sleeve)
             sleeve.add_item(option)
         sleeve.selected = layer_sleeves[i]
         sleeve.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -250,6 +254,7 @@ func _build_ui() -> void:
         detail_row.add_child(neck_label)
         var neckline := OptionButton.new()
         for option in ["REDONDO", "CUADRADO", "EN V", "BARCO"]:
+        _style_option_button(neckline)
             neckline.add_item(option)
         neckline.selected = layer_necklines[i]
         neckline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -262,6 +267,7 @@ func _build_ui() -> void:
         detail_row.add_child(belt_label)
         var belt := OptionButton.new()
         for option in ["NINGUNO", "FINO", "ANCHO", "ORNAMENTADO"]:
+        _style_option_button(belt)
             belt.add_item(option)
         belt.selected = layer_belts[i]
         belt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -294,6 +300,7 @@ func _build_ui() -> void:
     material_page.add_child(_section_label("MATERIAL DE LA CAPA ACTIVA"))
     material_picker = OptionButton.new()
     material_picker.add_item("TERCIOPELO")
+    _style_option_button(material_picker)
     material_picker.add_item("LINO")
     material_picker.add_item("SATÉN")
     material_picker.add_item("BROCADO")
@@ -934,19 +941,58 @@ func _ornate_button(value: String) -> Button:
     b.add_theme_color_override("font_hover_color", Color("#fff0c8"))
     b.add_theme_font_size_override("font_size", 14)
     var st := StyleBoxFlat.new()
-    st.bg_color = Color("#211b1b")
-    st.border_color = Color("#b8995d")
-    st.set_border_width_all(1)
-    st.set_corner_radius_all(5)
-    st.content_margin_left = 5
-    st.content_margin_right = 5
-    st.content_margin_top = 3
-    st.content_margin_bottom = 3
+    st.bg_color = Color("#171319")
+    st.border_color = Color("#c7a66b")
+    st.set_border_width_all(2)
+    st.set_corner_radius_all(7)
+    st.content_margin_left = 9
+    st.content_margin_right = 9
+    st.content_margin_top = 7
+    st.content_margin_bottom = 7
     b.add_theme_stylebox_override("normal", st)
     var hover := st.duplicate()
-    hover.bg_color = Color("#4a3027")
+    hover.bg_color = Color("#493027")
+    hover.border_color = Color("#f0d49a")
     b.add_theme_stylebox_override("hover", hover)
+    var pressed := st.duplicate()
+    pressed.bg_color = Color("#6b3d2d")
+    pressed.border_color = Color("#ffe0a0")
+    b.add_theme_stylebox_override("pressed", pressed)
+    var focus := st.duplicate()
+    focus.border_color = Color("#fff0c8")
+    focus.set_border_width_all(3)
+    b.add_theme_stylebox_override("focus", focus)
+    b.add_theme_stylebox_override("disabled", st)
+    b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 42.0)
     return b
+
+func _style_option_button(b: OptionButton) -> void:
+    b.add_theme_color_override("font_color", Color("#f0dfb8"))
+    b.add_theme_color_override("font_hover_color", Color("#fff0c8"))
+    b.add_theme_color_override("font_pressed_color", Color("#fff4d5"))
+    b.add_theme_font_size_override("font_size", 15)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#171319")
+    normal.border_color = Color("#b8995d")
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(6)
+    normal.content_margin_left = 10
+    normal.content_margin_right = 10
+    normal.content_margin_top = 6
+    normal.content_margin_bottom = 6
+    b.add_theme_stylebox_override("normal", normal)
+    var hover := normal.duplicate()
+    hover.bg_color = Color("#493027")
+    hover.border_color = Color("#f0d49a")
+    b.add_theme_stylebox_override("hover", hover)
+    var pressed := normal.duplicate()
+    pressed.bg_color = Color("#6b3d2d")
+    b.add_theme_stylebox_override("pressed", pressed)
+    var focus := normal.duplicate()
+    focus.border_color = Color("#fff0c8")
+    focus.set_border_width_all(3)
+    b.add_theme_stylebox_override("focus", focus)
+    b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 42.0)
 
 func _panel_style(panel: PanelContainer, color: Color) -> void:
     var st := StyleBoxFlat.new()
