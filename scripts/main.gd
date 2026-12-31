@@ -618,7 +618,7 @@ func _draw_mannequin_finish(cx: float, top: float, scale: float, sy: float, shou
         # Contorno de piernas y articulaciones visibles debajo de las prendas.
         var knee_y := lerpf(hip_y, ankle_y, 0.52)
         for sign in [-1.0, 1.0]:
-            var leg_x := cx + sign * 12.0 * scale
+            var leg_x: float = cx + sign * 12.0 * scale
             stage.draw_arc(Vector2(leg_x, knee_y), 7.0 * scale, 0.0, TAU, 24, shade, 1.0 * scale)
             stage.draw_line(Vector2(leg_x - 3.0 * scale, knee_y + 8.0 * scale), Vector2(leg_x - 2.0 * scale, ankle_y - 5.0 * scale), highlight, 1.2 * scale)
             stage.draw_line(Vector2(leg_x + 4.0 * scale, knee_y + 8.0 * scale), Vector2(leg_x + 3.0 * scale, ankle_y - 5.0 * scale), shade, 1.0 * scale)
