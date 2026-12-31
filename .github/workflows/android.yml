@@ -55,7 +55,12 @@ jobs:
         run: Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
 
       - name: Install Android build template
-        run: Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --install-android-build-template --quit
+        run: |
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          test -f "$TEMPLATE_DIR/android_source.zip"
+          mkdir -p android/build
+          unzip -q -o "$TEMPLATE_DIR/android_source.zip" -d android/build
+          test -f android/build/AndroidManifest.xml || find android/build -maxdepth 3 -type f | head -40
 
       - name: Export Android APK
         run: |
