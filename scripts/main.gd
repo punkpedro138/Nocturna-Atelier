@@ -422,6 +422,9 @@ func _draw_stage() -> void:
             stage.draw_line(elbow, wrist, Color("#e8e0d4"), 10.0 * fit, true)
             stage.draw_circle(wrist, 5.0 * fit, Color("#e8e0d4"))
 
+    # Acabado de figurín: cuello, hombros, articulaciones, manos y luces de porcelana.
+    _draw_mannequin_finish(cx, top, fit, sy, shoulder, waist, hip, neck_y, shoulder_y, waist_y, hip_y, ankle_y, profile)
+
     # Prendas dibujadas de dentro hacia fuera: base, sobretúnica y manto.
     if layer_visible[0] and not profile:
         var base := PackedVector2Array([
@@ -588,6 +591,67 @@ func _draw_stage() -> void:
         "PIES":
             stage.draw_rect(Rect2(cx - 25.0 * fit, ankle_y - 2.0 * fit, 50.0 * fit, 22.0 * fit), focus_color, false, 3.0 * fit)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
+
+func _draw_mannequin_finish(cx: float, top: float, scale: float, sy: float, shoulder: float, waist: float, hip: float, neck_y: float, shoulder_y: float, waist_y: float, hip_y: float, ankle_y: float, profile: bool) -> void:
+    var porcelain := Color("#eee8dc")
+    var shade := Color("#bcb3a7")
+    var highlight := Color("#fffaf0")
+    var joint_radius := 7.0 * scale
+    var neck_width := 10.0 * scale
+    # Cuello con transición suave hacia hombros.
+    var neck := PackedVector2Array([
+        Vector2(cx - neck_width, neck_y - 8.0 * scale),
+        Vector2(cx + neck_width, neck_y - 8.0 * scale),
+        Vector2(cx + 13.0 * scale, shoulder_y - 3.0 * scale),
+        Vector2(cx + shoulder * 0.34, shoulder_y + 3.0 * scale),
+        Vector2(cx - shoulder * 0.34, shoulder_y + 3.0 * scale),
+        Vector2(cx - 13.0 * scale, shoulder_y - 3.0 * scale)
+    ])
+    stage.draw_colored_polygon(neck, porcelain)
+    stage.draw_polyline(neck + PackedVector2Array([neck[0]]), shade, 1.0 * scale, true)
+    stage.draw_line(Vector2(cx - neck_width * 0.55, neck_y), Vector2(cx - neck_width * 0.45, shoulder_y - 4.0 * scale), highlight, 1.4 * scale)
+    if not profile:
+        # Clavículas y planos de hombros: líneas sutiles, sin rasgos sexuales.
+        stage.draw_arc(Vector2(cx - shoulder * 0.34, shoulder_y + 2.0 * scale), shoulder * 0.32, PI * 1.08, PI * 1.92, 24, shade, 1.1 * scale)
+        stage.draw_arc(Vector2(cx + shoulder * 0.34, shoulder_y + 2.0 * scale), shoulder * 0.32, PI * 1.08, PI * 1.92, 24, shade, 1.1 * scale)
+        stage.draw_line(Vector2(cx, shoulder_y + 8.0 * scale), Vector2(cx, waist_y - 12.0 * scale), Color("#d1c8bb"), 1.0 * scale)
+        # Contorno de piernas y articulaciones visibles debajo de las prendas.
+        var knee_y := lerpf(hip_y, ankle_y, 0.52)
+        for sign in [-1.0, 1.0]:
+            var leg_x := cx + sign * 12.0 * scale
+            stage.draw_arc(Vector2(leg_x, knee_y), 7.0 * scale, 0.0, TAU, 24, shade, 1.0 * scale)
+            stage.draw_line(Vector2(leg_x - 3.0 * scale, knee_y + 8.0 * scale), Vector2(leg_x - 2.0 * scale, ankle_y - 5.0 * scale), highlight, 1.2 * scale)
+            stage.draw_line(Vector2(leg_x + 4.0 * scale, knee_y + 8.0 * scale), Vector2(leg_x + 3.0 * scale, ankle_y - 5.0 * scale), shade, 1.0 * scale)
+    else:
+        var side_x := cx + (10.0 if view_mode == 3 else -10.0) * scale
+        stage.draw_line(Vector2(side_x, shoulder_y + 12.0 * scale), Vector2(side_x, waist_y - 10.0 * scale), shade, 1.2 * scale)
+        stage.draw_arc(Vector2(side_x, hip_y + 8.0 * scale), 9.0 * scale, 0.0, TAU, 24, shade, 1.0 * scale)
+    # Brazos con hombro, codo, muñeca y manos de forma definida.
+    if not profile:
+        for sign in [-1.0, 1.0]:
+            var shoulder_point := Vector2(cx + sign * shoulder * 0.88, shoulder_y + 7.0 * scale)
+            var elbow := Vector2(cx + sign * (shoulder + 18.0 * scale), top + 255.0 * scale * sy)
+            var wrist := Vector2(cx + sign * (shoulder + 12.0 * scale), top + 335.0 * scale * sy)
+            stage.draw_circle(shoulder_point, 10.0 * scale, porcelain)
+            stage.draw_arc(shoulder_point, 10.0 * scale, 0.0, TAU, 24, shade, 1.0 * scale)
+            stage.draw_circle(elbow, joint_radius, porcelain)
+            stage.draw_arc(elbow, joint_radius, 0.0, TAU, 24, shade, 1.0 * scale)
+            stage.draw_circle(wrist, 5.0 * scale, porcelain)
+            var palm := PackedVector2Array([
+                wrist + Vector2(-5.0 * scale, -2.0 * scale),
+                wrist + Vector2(5.0 * scale, -2.0 * scale),
+                wrist + Vector2(6.0 * scale, 12.0 * scale),
+                wrist + Vector2(3.0 * scale, 19.0 * scale),
+                wrist + Vector2(-4.0 * scale, 18.0 * scale),
+                wrist + Vector2(-6.0 * scale, 10.0 * scale)
+            ])
+            stage.draw_colored_polygon(palm, porcelain)
+            stage.draw_polyline(palm + PackedVector2Array([palm[0]]), shade, 1.0 * scale, true)
+            for finger in range(4):
+                var fx := wrist.x + (-4.0 + float(finger) * 2.6) * scale
+                var finger_length := (10.0 if finger == 1 or finger == 2 else 7.0) * scale
+                stage.draw_line(Vector2(fx, wrist.y + 13.0 * scale), Vector2(fx + sign * 0.8 * scale, wrist.y + 13.0 * scale + finger_length), shade, 0.8 * scale)
+            stage.draw_line(wrist + Vector2(-3.0 * scale, 2.0 * scale), wrist + Vector2(3.0 * scale, 2.0 * scale), highlight, 1.0 * scale)
 
 func _draw_belt(layer_index: int, center_x: float, y: float, half_width: float, scale: float, profile: bool) -> void:
     var style: int = layer_belts[layer_index]
