@@ -166,136 +166,112 @@ func _ornate_button(value: String) -> Button:
 
 func _draw_figure() -> void:
     var s := stage.size
+    stage.draw_rect(Rect2(Vector2.ZERO, s), Color("#38242a"))
+    for row in range(5):
+        var y := float(row) * s.y / 5.0
+        for col in range(4):
+            var x := float(col) * s.x / 4.0 + (s.x / 8.0 if row % 2 == 1 else 0.0)
+            var block := Rect2(Vector2(x, y), Vector2(s.x / 4.0 - 5.0, s.y / 5.0 - 7.0))
+            stage.draw_rect(block, Color("#4a3032"))
+            stage.draw_rect(block, Color("#76504a"), false, 1.2)
+    stage.draw_rect(Rect2(Vector2(0, s.y * 0.78), Vector2(s.x, s.y * 0.22)), Color("#211a20"))
+    stage.draw_arc(Vector2(s.x * 0.5, s.y * 0.35), s.x * 0.42, PI, TAU, 64, Color("#2b2027"), 13.0)
+    stage.draw_rect(Rect2(s.x * 0.16, s.y * 0.30, s.x * 0.68, s.y * 0.28), Color(0.12, 0.08, 0.10, 0.23), false, 3.0)
+    for x in [s.x * 0.16, s.x * 0.70]:
+        stage.draw_rect(Rect2(x, s.y * 0.12, s.x * 0.14, s.y * 0.24), Color("#4a0f20"))
+        stage.draw_rect(Rect2(x, s.y * 0.12, s.x * 0.14, s.y * 0.24), GOLD, false, 2.0)
+        stage.draw_line(Vector2(x - 4.0, s.y * 0.115), Vector2(x + s.x * 0.145, s.y * 0.115), Color("#c18d50"), 4.0)
+        var emblem := PackedVector2Array([Vector2(x + s.x * 0.07, s.y * 0.20), Vector2(x + s.x * 0.10, s.y * 0.27), Vector2(x + s.x * 0.07, s.y * 0.255), Vector2(x + s.x * 0.04, s.y * 0.27)])
+        stage.draw_colored_polygon(emblem, Color("#bd8d48"))
+    for x in [s.x * 0.12, s.x * 0.88]:
+        stage.draw_circle(Vector2(x, s.y * 0.39), 29.0, Color(0.95, 0.43, 0.10, 0.10))
+        stage.draw_rect(Rect2(x - 4.0, s.y * 0.40, 8.0, s.y * 0.09), Color("#3a2118"))
+        stage.draw_colored_polygon(PackedVector2Array([Vector2(x - 12.0, s.y * 0.40), Vector2(x, s.y * 0.365), Vector2(x + 12.0, s.y * 0.40)]), Color("#e7a83e"))
+        stage.draw_colored_polygon(PackedVector2Array([Vector2(x - 6.0, s.y * 0.395), Vector2(x, s.y * 0.365), Vector2(x + 6.0, s.y * 0.395)]), Color("#fff0a5"))
+    # Neutral, featureless atelier mannequin. No sex-specific anatomy.
     var cx := s.x * 0.5
-    var scale_fit := minf((s.y - 48.0) / 620.0, (s.x - 70.0) / 310.0)
-    var u := maxf(0.55, scale_fit) * body_height
-    var top := maxf(18.0, (s.y - 590.0 * u) * 0.12)
-    var shoulder := top + 112.0 * u
-    var bust := top + 174.0 * u
-    var waist := top + 250.0 * u
-    var hip := top + 320.0 * u
-    var knee := top + 470.0 * u
-    var ankle := top + 590.0 * u
-    var profile := view_mode >= 2
-    var side := -1.0 if view_mode == 2 else 1.0
-    var shoulder_w := (66.0 if gender == 0 else 78.0) * body_width * u
-    var waist_w := (37.0 if gender == 0 else 52.0) * waist_ratio * u
-    var hip_w := (62.0 if gender == 0 else 58.0) * body_width * u
-    if profile:
-        shoulder_w *= 0.43
-        waist_w *= 0.48
-        hip_w *= 0.48
-    var head_w := (25.0 if not profile else 21.0) * u
-    var head_h := 39.0 * u
-    var head_center := Vector2(cx + (side * 4.0 * u if profile else 0.0), top + 28.0 * u)
-    _draw_oval(Rect2(head_center - Vector2(head_w, head_h), Vector2(head_w * 2.0, head_h * 2.0)), Color("#eee7dc"), GOLD, 2.0 * u)
-    # Neck and continuous neutral croquis silhouette.
-    var neck_l := Vector2(cx - 14.0 * u, top + 62.0 * u)
-    var neck_r := Vector2(cx + 14.0 * u, top + 62.0 * u)
-    var body := PackedVector2Array([
-        Vector2(cx - 17.0 * u, top + 58.0 * u),
-        Vector2(cx - 16.0 * u, top + 87.0 * u),
-        Vector2(cx - shoulder_w * 0.72, shoulder),
-        Vector2(cx - shoulder_w, bust),
-        Vector2(cx - waist_w * 1.08, waist),
-        Vector2(cx - hip_w, hip),
-        Vector2(cx - hip_w * 0.80, top + 390.0 * u),
-        Vector2(cx - 27.0 * u, ankle),
-        Vector2(cx - 8.0 * u, ankle),
-        Vector2(cx - 7.0 * u, hip + 30.0 * u),
-        Vector2(cx + 7.0 * u, hip + 30.0 * u),
-        Vector2(cx + 8.0 * u, ankle),
-        Vector2(cx + 27.0 * u, ankle),
-        Vector2(cx + hip_w * 0.80, top + 390.0 * u),
-        Vector2(cx + hip_w, hip),
-        Vector2(cx + waist_w * 1.08, waist),
-        Vector2(cx + shoulder_w, bust),
-        Vector2(cx + shoulder_w * 0.72, shoulder),
-        Vector2(cx + 16.0 * u, top + 87.0 * u),
-        Vector2(cx + 17.0 * u, top + 58.0 * u)
+    var u := minf(s.y / 780.0, s.x / 330.0)
+    var top := s.y * 0.16
+    var head_w := 24.0 * u
+    var head_h := 34.0 * u
+    var shoulder_w := 66.0 * u * body_width
+    var waist_w := 42.0 * u * waist_ratio
+    var hip_w := 57.0 * u * body_width
+    var shoulder_y := top + 98.0 * u
+    var waist_y := top + 240.0 * u
+    var hip_y := top + 315.0 * u
+    var hem_y := top + 565.0 * u
+    var ankle_y := top + 610.0 * u
+    var head_center := Vector2(cx, top + 27.0 * u)
+    _draw_oval(Rect2(head_center - Vector2(head_w, head_h), Vector2(head_w * 2.0, head_h * 2.0)), Color("#e7dfd2"), GOLD, 2.0 * u)
+    var mannequin := PackedVector2Array([
+        Vector2(cx - 13.0 * u, top + 57.0 * u), Vector2(cx - 14.0 * u, top + 78.0 * u),
+        Vector2(cx - shoulder_w * 0.78, shoulder_y), Vector2(cx - shoulder_w, top + 150.0 * u),
+        Vector2(cx - waist_w, waist_y), Vector2(cx - hip_w, hip_y),
+        Vector2(cx - 22.0 * u, ankle_y), Vector2(cx - 8.0 * u, ankle_y),
+        Vector2(cx - 7.0 * u, hip_y + 28.0 * u), Vector2(cx + 7.0 * u, hip_y + 28.0 * u),
+        Vector2(cx + 8.0 * u, ankle_y), Vector2(cx + 22.0 * u, ankle_y),
+        Vector2(cx + hip_w, hip_y), Vector2(cx + waist_w, waist_y),
+        Vector2(cx + shoulder_w, top + 150.0 * u), Vector2(cx + shoulder_w * 0.78, shoulder_y),
+        Vector2(cx + 14.0 * u, top + 78.0 * u), Vector2(cx + 13.0 * u, top + 57.0 * u)
     ])
-    stage.draw_colored_polygon(body, Color("#e9e0d1"))
-    stage.draw_polyline(body + PackedVector2Array([body[0]]), Color("#bca477"), 1.5 * u, true)
-    # Arms are softly tapered, with articulated elbow and wrist.
-    for sign in [-1.0, 1.0]:
-        var shoulder_pt := Vector2(cx + sign * shoulder_w * 0.91, shoulder + 5.0 * u)
-        var elbow := Vector2(cx + sign * (shoulder_w + 16.0 * u), top + 225.0 * u)
-        var wrist := Vector2(cx + sign * (shoulder_w + 7.0 * u), top + 302.0 * u)
-        if profile:
-            shoulder_pt.x = cx + sign * 13.0 * u
-            elbow.x = cx + sign * 25.0 * u
-            wrist.x = cx + sign * 19.0 * u
-        stage.draw_line(shoulder_pt, elbow, Color("#e9e0d1"), 18.0 * u, true)
-        stage.draw_line(elbow, wrist, Color("#e9e0d1"), 12.0 * u, true)
-        stage.draw_line(shoulder_pt, elbow, Color("#bca477"), 1.1 * u, true)
-        stage.draw_line(elbow, wrist, Color("#bca477"), 1.1 * u, true)
-        stage.draw_circle(wrist, 6.0 * u, Color("#e9e0d1"))
-    # Cape sits behind the shoulders and falls in two curved panels.
+    stage.draw_colored_polygon(mannequin, Color("#e7dfd2"))
+    stage.draw_polyline(mannequin + PackedVector2Array([mannequin[0]]), Color("#b8a27c"), 1.5 * u, true)
     if garment_visible[2]:
-        var cape_color := garment_color.darkened(0.48)
         var cape := PackedVector2Array([
-            Vector2(cx - shoulder_w * 0.82, shoulder + 2.0 * u),
-            Vector2(cx - shoulder_w * 0.46, shoulder - 10.0 * u),
-            Vector2(cx, shoulder + 14.0 * u),
-            Vector2(cx + shoulder_w * 0.46, shoulder - 10.0 * u),
-            Vector2(cx + shoulder_w * 0.82, shoulder + 2.0 * u),
-            Vector2(cx + hip_w * 1.35, top + 580.0 * u),
-            Vector2(cx - hip_w * 1.35, top + 580.0 * u)
+            Vector2(cx - shoulder_w * 0.85, shoulder_y), Vector2(cx - shoulder_w * 0.50, shoulder_y - 8.0 * u),
+            Vector2(cx, shoulder_y + 13.0 * u), Vector2(cx + shoulder_w * 0.50, shoulder_y - 8.0 * u),
+            Vector2(cx + shoulder_w * 0.85, shoulder_y), Vector2(cx + hip_w * 1.45, hem_y + 12.0 * u),
+            Vector2(cx - hip_w * 1.45, hem_y + 12.0 * u)
         ])
-        # Cape is drawn as an outer silhouette with a visible inner border.
-        stage.draw_colored_polygon(cape, cape_color)
-        stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.2 * u, true)
-        stage.draw_line(Vector2(cx, shoulder + 15.0 * u), Vector2(cx, top + 575.0 * u), Color("#b9955e"), 1.2 * u)
-        for sign in [-1.0, 1.0]:
-            stage.draw_line(Vector2(cx + sign * 20.0 * u, shoulder + 22.0 * u), Vector2(cx + sign * hip_w * 1.08, top + 555.0 * u), Color("#8c6a48"), 1.0 * u)
-    # Base garment: tailored fitted bodice and long skirt, with a shaped waist.
+        stage.draw_colored_polygon(cape, garment_color.darkened(0.48))
+        stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * u, true)
+        for fold in [-1.0, -0.5, 0.5, 1.0]:
+            stage.draw_line(Vector2(cx + fold * shoulder_w * 0.35, shoulder_y + 14.0 * u), Vector2(cx + fold * hip_w * 1.25, hem_y), Color("#806044"), 1.3 * u)
+    for sign in [-1.0, 1.0]:
+        var shoulder := Vector2(cx + sign * shoulder_w * 0.9, shoulder_y + 5.0 * u)
+        var elbow := Vector2(cx + sign * (shoulder_w + 25.0 * u), top + 255.0 * u)
+        var wrist := Vector2(cx + sign * (shoulder_w + 13.0 * u), top + 340.0 * u)
+        stage.draw_line(shoulder, elbow, Color("#e7dfd2"), 17.0 * u, true)
+        stage.draw_line(elbow, wrist, Color("#e7dfd2"), 11.0 * u, true)
+        stage.draw_circle(wrist, 5.5 * u, Color("#e7dfd2"))
     if garment_visible[0]:
         var base := PackedVector2Array([
-            Vector2(cx - shoulder_w * 0.83, shoulder + 3.0 * u),
-            Vector2(cx - shoulder_w * 0.52, shoulder - 7.0 * u),
-            Vector2(cx - 18.0 * u, top + 91.0 * u),
-            Vector2(cx + 18.0 * u, top + 91.0 * u),
-            Vector2(cx + shoulder_w * 0.52, shoulder - 7.0 * u),
-            Vector2(cx + shoulder_w * 0.83, shoulder + 3.0 * u),
-            Vector2(cx + waist_w * 1.02, waist),
-            Vector2(cx + hip_w * 1.03, top + 555.0 * u),
-            Vector2(cx - hip_w * 1.03, top + 555.0 * u),
-            Vector2(cx - waist_w * 1.02, waist)
+            Vector2(cx - shoulder_w * 0.82, shoulder_y + 2.0 * u),
+            Vector2(cx - shoulder_w * 0.55, shoulder_y - 7.0 * u),
+            Vector2(cx - 17.0 * u, top + 83.0 * u), Vector2(cx + 17.0 * u, top + 83.0 * u),
+            Vector2(cx + shoulder_w * 0.55, shoulder_y - 7.0 * u),
+            Vector2(cx + shoulder_w * 0.82, shoulder_y + 2.0 * u),
+            Vector2(cx + waist_w, waist_y), Vector2(cx + hip_w * 1.55, hem_y),
+            Vector2(cx - hip_w * 1.55, hem_y), Vector2(cx - waist_w, waist_y)
         ])
-        stage.draw_colored_polygon(base, garment_color.darkened(0.26))
-        stage.draw_polyline(base + PackedVector2Array([base[0]]), GOLD, 2.0 * u, true)
-        stage.draw_line(Vector2(cx, top + 102.0 * u), Vector2(cx, waist - 4.0 * u), GOLD, 1.3 * u)
-        stage.draw_line(Vector2(cx - waist_w * 0.94, waist), Vector2(cx + waist_w * 0.94, waist), Color("#e3c58e"), 4.0 * u)
-        for fold in [-0.72, -0.36, 0.36, 0.72]:
-            stage.draw_line(Vector2(cx + fold * waist_w, waist + 7.0 * u), Vector2(cx + fold * hip_w, top + 548.0 * u), garment_color.lightened(0.20), 1.3 * u)
-    # Tunic adds a distinct neckline, sleeves and panelled skirt.
+        stage.draw_colored_polygon(base, garment_color.darkened(0.25))
+        stage.draw_polyline(base + PackedVector2Array([base[0]]), Color("#c6a56b"), 2.0 * u, true)
+        for fold in [-1.0, -0.66, -0.33, 0.33, 0.66, 1.0]:
+            stage.draw_line(Vector2(cx + fold * waist_w * 0.75, waist_y + 5.0 * u), Vector2(cx + fold * hip_w * 1.48, hem_y - 4.0 * u), garment_color.lightened(0.18), 1.6 * u)
     if garment_visible[1]:
         var tunic := PackedVector2Array([
-            Vector2(cx - shoulder_w * 0.78, shoulder + 1.0 * u),
-            Vector2(cx - shoulder_w * 0.48, shoulder - 8.0 * u),
-            Vector2(cx - 19.0 * u, top + 91.0 * u),
-            Vector2(cx + 19.0 * u, top + 91.0 * u),
-            Vector2(cx + shoulder_w * 0.48, shoulder - 8.0 * u),
-            Vector2(cx + shoulder_w * 0.78, shoulder + 1.0 * u),
-            Vector2(cx + waist_w * 1.15, waist + 5.0 * u),
-            Vector2(cx + hip_w * 1.18, top + 520.0 * u),
-            Vector2(cx - hip_w * 1.18, top + 520.0 * u),
-            Vector2(cx - waist_w * 1.15, waist + 5.0 * u)
+            Vector2(cx - shoulder_w * 0.84, shoulder_y + 1.0 * u),
+            Vector2(cx - shoulder_w * 0.54, shoulder_y - 8.0 * u),
+            Vector2(cx - 19.0 * u, top + 83.0 * u), Vector2(cx + 19.0 * u, top + 83.0 * u),
+            Vector2(cx + shoulder_w * 0.54, shoulder_y - 8.0 * u),
+            Vector2(cx + shoulder_w * 0.84, shoulder_y + 1.0 * u),
+            Vector2(cx + waist_w * 1.05, waist_y),
+            Vector2(cx + hip_w * 1.35, hem_y - 28.0 * u),
+            Vector2(cx - hip_w * 1.35, hem_y - 28.0 * u),
+            Vector2(cx - waist_w * 1.05, waist_y)
         ])
         stage.draw_colored_polygon(tunic, garment_color)
-        stage.draw_polyline(tunic + PackedVector2Array([tunic[0]]), Color("#e0c58e"), 2.0 * u, true)
-        # Decorative neckline and vertical tailoring seams.
-        var collar := PackedVector2Array([Vector2(cx - 20.0 * u, top + 91.0 * u), Vector2(cx, top + 111.0 * u), Vector2(cx + 20.0 * u, top + 91.0 * u)])
-        stage.draw_polyline(collar, Color("#ead5a7"), 2.0 * u, true)
-        stage.draw_line(Vector2(cx - waist_w * 0.84, waist + 8.0 * u), Vector2(cx + waist_w * 0.84, waist + 8.0 * u), Color("#d6b778"), 4.0 * u)
-        for fold in [-0.68, -0.34, 0.34, 0.68]:
-            stage.draw_line(Vector2(cx + fold * waist_w, waist + 14.0 * u), Vector2(cx + fold * hip_w * 1.12, top + 510.0 * u), garment_color.lightened(0.16), 1.5 * u)
-        for y in range(0, 5):
-            stage.draw_circle(Vector2(cx, top + (135.0 + y * 21.0) * u), 2.0 * u, Color("#e7cf9e"))
-    # Subtle atelier construction guides.
-    for y in [shoulder, waist, hip]:
-        stage.draw_line(Vector2(cx - 145.0 * u, y), Vector2(cx + 145.0 * u, y), Color(0.77, 0.64, 0.42, 0.14), 1.0)
-    stage.draw_line(Vector2(cx, top - 8.0 * u), Vector2(cx, top + 600.0 * u), Color(0.77, 0.64, 0.42, 0.10), 1.0)
+        stage.draw_polyline(tunic + PackedVector2Array([tunic[0]]), Color("#d9bd85"), 2.0 * u, true)
+        var collar := PackedVector2Array([Vector2(cx - 20.0 * u, top + 83.0 * u), Vector2(cx, top + 105.0 * u), Vector2(cx + 20.0 * u, top + 83.0 * u)])
+        stage.draw_polyline(collar, Color("#ead9b4"), 2.0 * u, true)
+        stage.draw_line(Vector2(cx - waist_w, waist_y), Vector2(cx + waist_w, waist_y), Color("#b9985d"), 6.0 * u)
+        for i in range(5):
+            var by := top + (130.0 + i * 22.0) * u
+            stage.draw_circle(Vector2(cx, by), 2.5 * u, Color("#e8d09d"))
+        for fold in [-0.7, -0.35, 0.35, 0.7]:
+            stage.draw_line(Vector2(cx + fold * waist_w, waist_y + 12.0 * u), Vector2(cx + fold * hip_w * 1.25, hem_y - 30.0 * u), garment_color.lightened(0.20), 1.5 * u)
+    stage.draw_line(Vector2(cx - s.x * 0.30, ankle_y + 10.0 * u), Vector2(cx + s.x * 0.30, ankle_y + 10.0 * u), Color(0.05, 0.03, 0.04, 0.65), 8.0 * u)
 
 func _draw_oval(rect: Rect2, fill: Color, outline: Color, width: float) -> void:
     var center := rect.get_center()
