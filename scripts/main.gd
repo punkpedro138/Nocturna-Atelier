@@ -21,6 +21,7 @@ var layer_cuts := [0, 0, 0]
 var layer_sleeves := [0, 0, 0] # sin manga, corta, larga, acampanada
 var layer_necklines := [0, 0, 0] # redondo, cuadrado, V, barco
 var layer_belts := [1, 2, 0] # ninguno, fino, ancho, ornamentado
+var layer_lacing := [false, true, false]
 var hood_enabled := false
 var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
@@ -242,6 +243,13 @@ func _build_ui() -> void:
         belt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         belt.item_selected.connect(_set_belt.bind(i))
         detail_row.add_child(belt)
+        var lacing := CheckBox.new()
+        lacing.text = "LAZADA"
+        lacing.button_pressed = layer_lacing[i]
+        lacing.add_theme_color_override("font_color", IVORY)
+        lacing.add_theme_font_size_override("font_size", 9)
+        lacing.toggled.connect(_set_lacing.bind(i))
+        detail_row.add_child(lacing)
         if i == 2:
             var hood := CheckBox.new()
             hood.text = "CAPUCHA"
@@ -421,6 +429,8 @@ func _draw_stage() -> void:
         _draw_fabric_texture(0, cx, waist_y, hem_y, hip * 1.35, fit)
         _draw_garment_details(0, cx, shoulder, waist, neck_y, shoulder_y, waist_y, fit, false)
         _draw_belt(0, cx, waist_y, waist, fit, false)
+        if layer_lacing[0]:
+            _draw_lacing(cx, shoulder, waist, neck_y, waist_y, fit, false)
         if layer_embroidery[0]:
             _draw_embroidery_column(cx, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 5, 7.0 * fit)
     if layer_visible[1] and not profile:
@@ -449,6 +459,8 @@ func _draw_stage() -> void:
         _draw_fabric_texture(1, cx, waist_y, hem_y - 25.0 * fit, hip * 1.12, fit)
         _draw_garment_details(1, cx, shoulder * 0.88, waist, neck_y, shoulder_y, waist_y, fit, false)
         _draw_belt(1, cx, waist_y, waist, fit, false)
+        if layer_lacing[1]:
+            _draw_lacing(cx, shoulder, waist, neck_y, waist_y, fit, false)
         for i in range(5):
             stage.draw_circle(Vector2(cx, neck_y + (55.0 + i * 19.0) * fit), 2.0 * fit, Color("#e8d09d"))
         if layer_embroidery[1]:
@@ -475,6 +487,8 @@ func _draw_stage() -> void:
         _draw_fabric_texture(2, cx, shoulder_y + 15.0 * fit, hem_y, hip * 1.48, fit)
         _draw_garment_details(2, cx, shoulder * 0.92, waist, neck_y, shoulder_y, waist_y, fit, false)
         _draw_belt(2, cx, waist_y, waist, fit, false)
+        if layer_lacing[2]:
+            _draw_lacing(cx, shoulder, waist, neck_y, waist_y, fit, false)
         if hood_enabled:
             _draw_hood(cx, shoulder, neck_y, shoulder_y, fit, false)
         for f in [-0.7, -0.35, 0.35, 0.7]:
@@ -577,6 +591,32 @@ func _draw_belt(layer_index: int, center_x: float, y: float, half_width: float, 
             for sign in [-1.0, 1.0]:
                 for i in range(3):
                     stage.draw_circle(Vector2(center_x + sign * (12.0 + i * 7.0) * scale, y), 1.5 * scale, Color("#e5c17d"))
+
+func _draw_lacing(center_x: float, shoulder: float, waist: float, neck_y: float, waist_y: float, scale: float, profile: bool) -> void:
+    # Corsetería medieval: refuerzos, ojales metálicos y cordón cruzado.
+    if profile:
+        var edge_x := center_x + 7.0 * scale
+        stage.draw_line(Vector2(edge_x, neck_y + 28.0 * scale), Vector2(edge_x, waist_y - 8.0 * scale), Color("#3b2020"), 2.0 * scale)
+        return
+    var top_y := neck_y + 30.0 * scale
+    var bottom_y := waist_y - 9.0 * scale
+    var half := minf(waist * 0.48, shoulder * 0.34)
+    var left_x := center_x - half
+    var right_x := center_x + half
+    stage.draw_line(Vector2(left_x, top_y), Vector2(left_x, bottom_y), Color("#d8b978"), 2.0 * scale)
+    stage.draw_line(Vector2(right_x, top_y), Vector2(right_x, bottom_y), Color("#d8b978"), 2.0 * scale)
+    for i in range(6):
+        var y := lerpf(top_y + 3.0 * scale, bottom_y - 3.0 * scale, float(i) / 5.0)
+        stage.draw_circle(Vector2(left_x, y), 2.1 * scale, Color("#21171a"))
+        stage.draw_circle(Vector2(right_x, y), 2.1 * scale, Color("#21171a"))
+        stage.draw_circle(Vector2(left_x, y), 1.0 * scale, GOLD)
+        stage.draw_circle(Vector2(right_x, y), 1.0 * scale, GOLD)
+        if i < 5:
+            var next_y := lerpf(top_y + 3.0 * scale, bottom_y - 3.0 * scale, float(i + 1) / 5.0)
+            var from_x := left_x if i % 2 == 0 else right_x
+            var to_x := right_x if i % 2 == 0 else left_x
+            stage.draw_line(Vector2(from_x, y), Vector2(to_x, next_y), Color("#ead6ad"), 2.0 * scale)
+    stage.draw_line(Vector2(center_x, top_y - 5.0 * scale), Vector2(center_x, bottom_y + 5.0 * scale), Color("#5a3030"), 1.0 * scale)
 
 func _draw_hood(center_x: float, shoulder: float, neck_y: float, shoulder_y: float, scale: float, profile: bool) -> void:
     var hood_color := Color("#34202a")
@@ -804,6 +844,11 @@ func _set_belt(index: int, layer_index: int) -> void:
     _refresh()
     _set_status("CINTURÓN ACTUALIZADO EN CAPA " + str(layer_index + 1))
 
+func _set_lacing(enabled: bool, layer_index: int) -> void:
+    layer_lacing[layer_index] = enabled
+    _refresh()
+    _set_status("LAZADA " + ("ACTIVADA" if enabled else "DESACTIVADA") + " EN CAPA " + str(layer_index + 1))
+
 func _set_hood(enabled: bool) -> void:
     hood_enabled = enabled
     _refresh()
@@ -901,6 +946,10 @@ func _load_design() -> void:
     if belts is Array and belts.size() >= 3:
         for i in range(3):
             layer_belts[i] = clampi(int(belts[i]), 0, 3)
+    var lacing = data.get("layers_lacing", [])
+    if lacing is Array and lacing.size() >= 3:
+        for i in range(3):
+            layer_lacing[i] = bool(lacing[i])
     hood_enabled = bool(data.get("hood_enabled", false))
 
 func _save_design() -> void:
@@ -922,6 +971,7 @@ func _save_design() -> void:
         "layers_sleeves": layer_sleeves,
         "layers_necklines": layer_necklines,
         "layers_belts": layer_belts,
+        "layers_lacing": layer_lacing,
         "hood_enabled": hood_enabled
     }
     var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
