@@ -18,6 +18,8 @@ var layer_visible := [true, true, true]
 var layer_embroidery := [true, true, false]
 var layer_materials := [0, 2, 0]
 var layer_cuts := [0, 0, 0]
+var layer_sleeves := [0, 0, 0] # sin manga, corta, larga, acampanada
+var layer_necklines := [0, 0, 0] # redondo, cuadrado, V, barco
 var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
 var status_label: Label
@@ -198,6 +200,34 @@ func _build_ui() -> void:
         edit.custom_minimum_size.x = 72
         edit.pressed.connect(_select_layer.bind(i))
         row.add_child(edit)
+        var detail_row := HBoxContainer.new()
+        detail_row.add_theme_constant_override("separation", 5)
+        garment_page.add_child(detail_row)
+        var sleeve_label := Label.new()
+        sleeve_label.text = "MANGA"
+        sleeve_label.custom_minimum_size.x = 48
+        sleeve_label.add_theme_color_override("font_color", MUTED)
+        sleeve_label.add_theme_font_size_override("font_size", 9)
+        detail_row.add_child(sleeve_label)
+        var sleeve := OptionButton.new()
+        for option in ["SIN MANGA", "CORTA", "LARGA", "ACAMPANADA"]:
+            sleeve.add_item(option)
+        sleeve.selected = layer_sleeves[i]
+        sleeve.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        sleeve.item_selected.connect(_set_sleeve.bind(i))
+        detail_row.add_child(sleeve)
+        var neck_label := Label.new()
+        neck_label.text = "CUELLO"
+        neck_label.add_theme_color_override("font_color", MUTED)
+        neck_label.add_theme_font_size_override("font_size", 9)
+        detail_row.add_child(neck_label)
+        var neckline := OptionButton.new()
+        for option in ["REDONDO", "CUADRADO", "EN V", "BARCO"]:
+            neckline.add_item(option)
+        neckline.selected = layer_necklines[i]
+        neckline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        neckline.item_selected.connect(_set_neckline.bind(i))
+        detail_row.add_child(neckline)
     layer_info = Label.new()
     layer_info.add_theme_color_override("font_color", GOLD)
     layer_info.add_theme_font_size_override("font_size", 10)
@@ -367,6 +397,7 @@ func _draw_stage() -> void:
         for f in [-0.8, -0.4, 0.0, 0.4, 0.8]:
             stage.draw_line(Vector2(cx + f * waist, waist_y), Vector2(cx + f * hip * 1.4, hem_y - 3.0 * fit), layer_colors[0].lightened(0.24), 1.2 * fit)
         _draw_fabric_texture(0, cx, waist_y, hem_y, hip * 1.35, fit)
+        _draw_garment_details(0, cx, shoulder, waist, neck_y, shoulder_y, waist_y, fit, false)
         if layer_embroidery[0]:
             _draw_embroidery_column(cx, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 5, 7.0 * fit)
     if layer_visible[1] and not profile:
@@ -393,6 +424,7 @@ func _draw_stage() -> void:
         stage.draw_polyline(tunic + PackedVector2Array([tunic[0]]), Color("#d9bd85"), 1.8 * fit, true)
         stage.draw_line(Vector2(cx - waist, waist_y), Vector2(cx + waist, waist_y), GOLD, 4.0 * fit)
         _draw_fabric_texture(1, cx, waist_y, hem_y - 25.0 * fit, hip * 1.12, fit)
+        _draw_garment_details(1, cx, shoulder * 0.88, waist, neck_y, shoulder_y, waist_y, fit, false)
         for i in range(5):
             stage.draw_circle(Vector2(cx, neck_y + (55.0 + i * 19.0) * fit), 2.0 * fit, Color("#e8d09d"))
         if layer_embroidery[1]:
@@ -417,6 +449,7 @@ func _draw_stage() -> void:
         stage.draw_colored_polygon(cape, layer_colors[2])
         stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * fit, true)
         _draw_fabric_texture(2, cx, shoulder_y + 15.0 * fit, hem_y, hip * 1.48, fit)
+        _draw_garment_details(2, cx, shoulder * 0.92, waist, neck_y, shoulder_y, waist_y, fit, false)
         for f in [-0.7, -0.35, 0.35, 0.7]:
             stage.draw_line(Vector2(cx + f * shoulder, shoulder_y + 12.0 * fit), Vector2(cx + f * hip * 1.4, hem_y), layer_colors[2].lightened(0.22), 1.2 * fit)
         if layer_embroidery[2]:
@@ -437,6 +470,7 @@ func _draw_stage() -> void:
             stage.draw_colored_polygon(side_base, layer_colors[0])
             stage.draw_polyline(side_base + PackedVector2Array([side_base[0]]), GOLD, 1.7 * fit, true)
             _draw_fabric_texture(0, edge, waist_y, hem_y, 22.0 * fit, fit)
+            _draw_garment_details(0, edge, 18.0 * fit, 18.0 * fit, neck_y, shoulder_y, waist_y, fit, true)
             if layer_embroidery[0]:
                 _draw_embroidery_column(edge, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 4, 4.0 * fit)
         if layer_visible[1]:
@@ -451,6 +485,7 @@ func _draw_stage() -> void:
             stage.draw_colored_polygon(side_tunic, layer_colors[1])
             stage.draw_polyline(side_tunic + PackedVector2Array([side_tunic[0]]), Color("#d9bd85"), 1.7 * fit, true)
             _draw_fabric_texture(1, edge, waist_y, hem_y - 24.0 * fit, 18.0 * fit, fit)
+            _draw_garment_details(1, edge, 16.0 * fit, 16.0 * fit, neck_y, shoulder_y, waist_y, fit, true)
             if layer_embroidery[1]:
                 _draw_embroidery_column(edge, neck_y + 72.0 * fit, waist_y - 12.0 * fit, 3, 3.5 * fit)
         if layer_visible[2]:
@@ -463,6 +498,7 @@ func _draw_stage() -> void:
             stage.draw_colored_polygon(side_cape, layer_colors[2])
             stage.draw_polyline(side_cape + PackedVector2Array([side_cape[0]]), GOLD, 1.8 * fit, true)
             _draw_fabric_texture(2, edge, shoulder_y + 15.0 * fit, hem_y, 30.0 * fit, fit)
+            _draw_garment_details(2, edge, 20.0 * fit, 20.0 * fit, neck_y, shoulder_y, waist_y, fit, true)
             if layer_embroidery[2]:
                 _draw_hem_motif(edge, hem_y - 7.0 * fit, 25.0 * fit, 5, 3.5 * fit)
     # Resaltado visual de la pieza corporal seleccionada en la barra izquierda.
@@ -485,6 +521,45 @@ func _draw_stage() -> void:
         "PIES":
             stage.draw_rect(Rect2(cx - 25.0 * fit, ankle_y - 2.0 * fit, 50.0 * fit, 22.0 * fit), focus_color, false, 3.0 * fit)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
+
+func _draw_garment_details(layer_index: int, center_x: float, shoulder: float, waist: float, neck_y: float, shoulder_y: float, waist_y: float, scale: float, profile: bool) -> void:
+    var color := layer_colors[layer_index].lightened(0.30)
+    var dark := layer_colors[layer_index].darkened(0.28)
+    var sleeve := layer_sleeves[layer_index]
+    if sleeve > 0:
+        var length_factor := [0.0, 0.34, 1.0, 0.92][sleeve]
+        var flare := 1.0 if sleeve != 3 else 1.65
+        if profile:
+            var arm_start := Vector2(center_x, shoulder_y + 4.0 * scale)
+            var arm_end := Vector2(center_x + 24.0 * scale, shoulder_y + 115.0 * scale * length_factor)
+            var arm_points := PackedVector2Array([arm_start + Vector2(-5.0 * scale, 0), arm_start + Vector2(7.0 * scale, 0), arm_end + Vector2(8.0 * scale * flare, 0), arm_end + Vector2(-7.0 * scale * flare, 0)])
+            stage.draw_colored_polygon(arm_points, layer_colors[layer_index])
+            stage.draw_polyline(arm_points + PackedVector2Array([arm_points[0]]), color, 1.2 * scale, true)
+        else:
+            for sign in [-1.0, 1.0]:
+                var start := Vector2(center_x + sign * shoulder * 0.78, shoulder_y + 5.0 * scale)
+                var finish := Vector2(center_x + sign * (shoulder + 18.0 * scale * flare), shoulder_y + 115.0 * scale * length_factor)
+                var points := PackedVector2Array([start, start + Vector2(sign * 12.0 * scale, 12.0 * scale), finish + Vector2(sign * 6.0 * scale * flare, 0), finish + Vector2(-sign * 7.0 * scale * flare, 0), start - Vector2(sign * 4.0 * scale, 2.0 * scale)])
+                stage.draw_colored_polygon(points, layer_colors[layer_index])
+                stage.draw_polyline(points + PackedVector2Array([points[0]]), color, 1.2 * scale, true)
+                if sleeve == 3:
+                    stage.draw_line(finish + Vector2(-sign * 7.0 * scale, 0), finish + Vector2(sign * 7.0 * scale, 0), GOLD, 1.4 * scale)
+    var neckline := layer_necklines[layer_index]
+    var left := center_x - (shoulder * 0.25 if neckline == 3 else 13.0 * scale)
+    var right := center_x + (shoulder * 0.25 if neckline == 3 else 13.0 * scale)
+    var y := neck_y + (12.0 if layer_index == 1 else 8.0) * scale
+    match neckline:
+        0:
+            stage.draw_arc(Vector2(center_x, y - 3.0 * scale), 12.0 * scale, 0.0, PI, 24, color, 2.0 * scale)
+        1:
+            stage.draw_line(Vector2(left, y), Vector2(left, y + 10.0 * scale), color, 2.0 * scale)
+            stage.draw_line(Vector2(left, y + 10.0 * scale), Vector2(right, y + 10.0 * scale), color, 2.0 * scale)
+            stage.draw_line(Vector2(right, y + 10.0 * scale), Vector2(right, y), color, 2.0 * scale)
+        2:
+            stage.draw_line(Vector2(left, y), Vector2(center_x, y + 13.0 * scale), color, 2.0 * scale)
+            stage.draw_line(Vector2(center_x, y + 13.0 * scale), Vector2(right, y), color, 2.0 * scale)
+        3:
+            stage.draw_arc(Vector2(center_x, y + 5.0 * scale), shoulder * 0.25, PI + 0.25, TAU - 0.25, 24, color, 2.0 * scale)
 
 func _draw_fabric_texture(layer_index: int, center_x: float, start_y: float, end_y: float, half_width: float, scale: float) -> void:
     if end_y <= start_y or half_width <= 0.0:
@@ -635,6 +710,16 @@ func _set_cut(index: int, layer_index: int) -> void:
         stage.queue_redraw()
     _set_status("CORTE ACTUALIZADO EN CAPA " + str(layer_index + 1))
 
+func _set_sleeve(index: int, layer_index: int) -> void:
+    layer_sleeves[layer_index] = index
+    _refresh()
+    _set_status("MANGA ACTUALIZADA EN CAPA " + str(layer_index + 1))
+
+func _set_neckline(index: int, layer_index: int) -> void:
+    layer_necklines[layer_index] = index
+    _refresh()
+    _set_status("CUELLO ACTUALIZADO EN CAPA " + str(layer_index + 1))
+
 func _set_color(color: Color) -> void:
     layer_colors[selected_layer] = color
     _refresh()
@@ -715,6 +800,14 @@ func _load_design() -> void:
     if cuts is Array and cuts.size() >= 3:
         for i in range(3):
             layer_cuts[i] = clampi(int(cuts[i]), 0, 3)
+    var sleeves = data.get("layers_sleeves", [])
+    if sleeves is Array and sleeves.size() >= 3:
+        for i in range(3):
+            layer_sleeves[i] = clampi(int(sleeves[i]), 0, 3)
+    var necklines = data.get("layers_necklines", [])
+    if necklines is Array and necklines.size() >= 3:
+        for i in range(3):
+            layer_necklines[i] = clampi(int(necklines[i]), 0, 3)
 
 func _save_design() -> void:
     var data := {
@@ -731,7 +824,9 @@ func _save_design() -> void:
         "layers_visible": layer_visible,
         "layers_embroidery": layer_embroidery,
         "layers_materials": layer_materials,
-        "layers_cuts": layer_cuts
+        "layers_cuts": layer_cuts,
+        "layers_sleeves": layer_sleeves,
+        "layers_necklines": layer_necklines
     }
     var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
     if file:
