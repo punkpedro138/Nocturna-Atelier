@@ -35,7 +35,7 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 --licenses < <(yes) || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
       - name: Download Godot 4.3
         run: |
@@ -64,7 +64,9 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME"
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/34.0.0/aapt"
-          find android/build -maxdepth 2 -type f | head -30
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+          echo "SDK, NDK, CMake y Java verificados."
 
       - name: Import project
         run: Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
@@ -76,6 +78,9 @@ jobs:
           mkdir -p android/build
           unzip -q -o "$TEMPLATE_DIR/android_source.zip" -d android/build
           test -f android/build/AndroidManifest.xml || find android/build -maxdepth 3 -type f | head -40
+
+      - name: Runtime smoke test
+        run: Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
 
       - name: Export Android APK
         run: |
