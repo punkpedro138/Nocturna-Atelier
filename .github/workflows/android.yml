@@ -34,8 +34,8 @@ jobs:
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 --licenses
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 --licenses < <(yes) || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Download Godot 4.3
         run: |
