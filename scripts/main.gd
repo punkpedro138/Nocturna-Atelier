@@ -698,6 +698,13 @@ func _draw_mannequin_finish(cx: float, top: float, scale: float, sy: float, shou
         stage.draw_arc(Vector2(cx - shoulder * 0.34, shoulder_y + 2.0 * scale), shoulder * 0.32, PI * 1.08, PI * 1.92, 24, shade, 1.1 * scale)
         stage.draw_arc(Vector2(cx + shoulder * 0.34, shoulder_y + 2.0 * scale), shoulder * 0.32, PI * 1.08, PI * 1.92, 24, shade, 1.1 * scale)
         stage.draw_line(Vector2(cx, shoulder_y + 8.0 * scale), Vector2(cx, waist_y - 12.0 * scale), Color("#d1c8bb"), 1.0 * scale)
+        # Planos escultóricos del torso y abdomen, discretos para un maniquí de sastrería.
+        stage.draw_arc(Vector2(cx - shoulder * 0.25, shoulder_y + 34.0 * scale), shoulder * 0.20, PI * 1.08, PI * 1.92, 20, Color("#c9c0b4"), 1.0 * scale)
+        stage.draw_arc(Vector2(cx + shoulder * 0.25, shoulder_y + 34.0 * scale), shoulder * 0.20, PI * 1.08, PI * 1.92, 20, Color("#c9c0b4"), 1.0 * scale)
+        stage.draw_line(Vector2(cx - waist * 0.72, waist_y - 28.0 * scale), Vector2(cx - waist * 0.48, waist_y + 4.0 * scale), shade, 1.0 * scale)
+        stage.draw_line(Vector2(cx + waist * 0.72, waist_y - 28.0 * scale), Vector2(cx + waist * 0.48, waist_y + 4.0 * scale), shade, 1.0 * scale)
+        stage.draw_arc(Vector2(cx, waist_y - 6.0 * scale), waist * 0.46, 0.12, PI - 0.12, 24, highlight, 1.0 * scale)
+        stage.draw_arc(Vector2(cx, hip_y - 4.0 * scale), hip * 0.72, PI * 1.05, PI * 1.95, 24, Color("#c9c0b4"), 1.0 * scale)
         # Contorno de piernas y articulaciones visibles debajo de las prendas.
         var knee_y := lerpf(hip_y, ankle_y, 0.52)
         for sign in [-1.0, 1.0]:
@@ -735,6 +742,9 @@ func _draw_mannequin_finish(cx: float, top: float, scale: float, sy: float, shou
                 var finger_length := (10.0 if finger == 1 or finger == 2 else 7.0) * scale
                 stage.draw_line(Vector2(fx, wrist.y + 13.0 * scale), Vector2(fx + sign * 0.8 * scale, wrist.y + 13.0 * scale + finger_length), shade, 0.8 * scale)
             stage.draw_line(wrist + Vector2(-3.0 * scale, 2.0 * scale), wrist + Vector2(3.0 * scale, 2.0 * scale), highlight, 1.0 * scale)
+            # Pulgar separado y nudillos para evitar el aspecto de bloque.
+            stage.draw_line(wrist + Vector2(sign * 4.0 * scale, 5.0 * scale), wrist + Vector2(sign * 10.0 * scale, 10.0 * scale), shade, 1.0 * scale)
+            stage.draw_arc(wrist + Vector2(0.0, 13.0 * scale), 3.0 * scale, 0.0, PI, 12, highlight, 0.7 * scale)
 
 func _draw_belt(layer_index: int, center_x: float, y: float, half_width: float, scale: float, profile: bool) -> void:
     var style: int = layer_belts[layer_index]
