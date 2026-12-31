@@ -85,17 +85,35 @@ func _build_ui() -> void:
     lower.add_child(controls)
     var tabs := HBoxContainer.new()
     controls.add_child(tabs)
-    for tab_name in ["MANIQUÍ", "PRENDAS", "MATERIALES"]:
-        var tab := _ornate_button(tab_name)
+    var pages := TabContainer.new()
+    pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    pages.add_theme_font_size_override("font_size", 11)
+    controls.add_child(pages)
+    var model_page := VBoxContainer.new()
+    model_page.name = "MANIQUÍ"
+    model_page.add_theme_constant_override("separation", 5)
+    pages.add_child(model_page)
+    var garment_page := VBoxContainer.new()
+    garment_page.name = "PRENDAS"
+    garment_page.add_theme_constant_override("separation", 5)
+    pages.add_child(garment_page)
+    var material_page := VBoxContainer.new()
+    material_page.name = "MATERIALES"
+    material_page.add_theme_constant_override("separation", 5)
+    pages.add_child(material_page)
+    for i in range(3):
+        var tab_names := ["MANIQUÍ", "PRENDAS", "MATERIALES"]
+        var tab := _ornate_button(tab_names[i])
         tab.custom_minimum_size = Vector2(105, 38)
+        tab.pressed.connect(func(): pages.current_tab = i)
         tabs.add_child(tab)
     var heading := Label.new()
     heading.text = "MODELO Y ORIENTACIÓN"
     heading.add_theme_color_override("font_color", GOLD)
     heading.add_theme_font_size_override("font_size", 16)
-    controls.add_child(heading)
+    model_page.add_child(heading)
     var model_row := HBoxContainer.new()
-    controls.add_child(model_row)
+    model_page.add_child(model_row)
     var neutral := Label.new()
     neutral.text = "MANIQUÍ NEUTRO · SIN RASGOS SEXUALES"
     neutral.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -106,7 +124,7 @@ func _build_ui() -> void:
     center_button.pressed.connect(func(): body_width = 1.0; body_height = 1.0; waist_ratio = 1.0; _refresh())
     model_row.add_child(center_button)
     var views := HBoxContainer.new()
-    controls.add_child(views)
+    model_page.add_child(views)
     for i in range(3):
         var names := ["◉  FRENTE", "○  PERFIL", "□  ESPALDA"]
         var vb := _ornate_button(names[i])
@@ -117,15 +135,63 @@ func _build_ui() -> void:
     measure_title.text = "MEDIDAS DEL FIGURÍN"
     measure_title.add_theme_color_override("font_color", GOLD)
     measure_title.add_theme_font_size_override("font_size", 16)
-    controls.add_child(measure_title)
+    model_page.add_child(measure_title)
     var note := Label.new()
     note.text = "AJUSTÁ LAS PROPORCIONES PARA PROBAR EL CALCE."
     note.add_theme_color_override("font_color", MUTED)
     note.add_theme_font_size_override("font_size", 9)
-    controls.add_child(note)
-    _add_measure(controls, "ALTURA", 0.88, 1.12, 1.0, _on_height)
-    _add_measure(controls, "ANCHO", 0.82, 1.18, 1.0, _on_width)
-    _add_measure(controls, "CINTURA", 0.82, 1.18, 1.0, _on_waist)
+    model_page.add_child(note)
+    _add_measure(model_page, "ALTURA", 0.88, 1.12, 1.0, _on_height)
+    _add_measure(model_page, "ANCHO", 0.82, 1.18, 1.0, _on_width)
+    _add_measure(model_page, "CINTURA", 0.82, 1.18, 1.0, _on_waist)
+    var garment_title := Label.new()
+    garment_title.text = "CAPAS Y CONSTRUCCIÓN DE PRENDAS"
+    garment_title.add_theme_color_override("font_color", GOLD)
+    garment_page.add_child(garment_title)
+    var layer_names := ["BASE · VESTIDO / TÚNICA", "SOBRETÚNICA · CORPIÑO", "CAPA · MANTO EXTERIOR"]
+    for i in range(3):
+        var row := HBoxContainer.new()
+        garment_page.add_child(row)
+        var check := CheckBox.new()
+        check.text = layer_names[i]
+        check.button_pressed = garment_visible[i]
+        check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        check.toggled.connect(_toggle_layer.bind(i))
+        check.add_theme_color_override("font_color", IVORY)
+        row.add_child(check)
+        var choose := _ornate_button("EDITAR")
+        choose.pressed.connect(_select_layer.bind(i))
+        row.add_child(choose)
+    var garment_help := Label.new()
+    garment_help.text = "Cada capa se puede mostrar u ocultar y recolorear por separado."
+    garment_help.add_theme_color_override("font_color", MUTED)
+    garment_help.add_theme_font_size_override("font_size", 10)
+    garment_page.add_child(garment_help)
+    var material_title := Label.new()
+    material_title.text = "MATERIALES Y TONOS"
+    material_title.add_theme_color_override("font_color", GOLD)
+    material_page.add_child(material_title)
+    var palette := GridContainer.new()
+    palette.columns = 6
+    palette.add_theme_constant_override("h_separation", 7)
+    palette.add_theme_constant_override("v_separation", 7)
+    material_page.add_child(palette)
+    for hex in SWATCHES:
+        var swatch := Button.new()
+        swatch.custom_minimum_size = Vector2(58, 42)
+        swatch.text = ""
+        var swatch_style := StyleBoxFlat.new()
+        swatch_style.bg_color = Color(hex)
+        swatch_style.border_color = GOLD
+        swatch_style.set_border_width_all(2)
+        swatch_style.set_corner_radius_all(5)
+        swatch.add_theme_stylebox_override("normal", swatch_style)
+        swatch.pressed.connect(_set_color.bind(Color(hex)))
+        palette.add_child(swatch)
+    var material_help := Label.new()
+    material_help.text = "Seleccioná un tono para la pieza activa: " + ["BASE", "SOBRETÚNICA", "CAPA"][selected_layer]
+    material_help.add_theme_color_override("font_color", MUTED)
+    material_page.add_child(material_help)
 
 func _make_rail(items: Array) -> PanelContainer:
     var rail := PanelContainer.new()
