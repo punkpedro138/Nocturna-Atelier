@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#17121d"/><stop offset="1" stop-color="#08070b"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f0d99a"/><stop offset="1" stop-color="#9b7135"/></linearGradient></defs>
+<rect width="512" height="512" rx="92" fill="url(#bg)"/><rect x="28" y="28" width="456" height="456" rx="72" fill="none" stroke="url(#gold)" stroke-width="8"/>
+<path d="M256 72 C226 122 166 157 166 247 C166 331 207 399 256 437 C305 399 346 331 346 247 C346 157 286 122 256 72Z" fill="none" stroke="url(#gold)" stroke-width="13"/>
+<path d="M256 139 L256 369 M195 219 L317 219 M204 292 L308 292" stroke="#7d263f" stroke-width="18" stroke-linecap="round"/>
+<path d="M256 160 C223 187 218 208 256 240 C294 208 289 187 256 160Z" fill="#9c304c" stroke="url(#gold)" stroke-width="5"/>
+<path d="M256 251 C220 275 220 301 256 325 C292 301 292 275 256 251Z" fill="#9c304c" stroke="url(#gold)" stroke-width="5"/>
+<text x="256" y="465" fill="url(#gold)" font-family="serif" font-size="34" text-anchor="middle" letter-spacing="8">NOCTURNA</text>
+</svg>
