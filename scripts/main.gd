@@ -622,6 +622,36 @@ func _draw_stage() -> void:
             stage.draw_line(Vector2(cx + 12.0 * fit, hip_y + 20.0 * fit), Vector2(cx + 12.0 * fit, ankle_y), focus_color, 3.0 * fit)
         "PIES":
             stage.draw_rect(Rect2(cx - 25.0 * fit, ankle_y - 2.0 * fit, 50.0 * fit, 22.0 * fit), focus_color, false, 3.0 * fit)
+    # Pies de porcelana: empeine, talón y dedos definidos, visibles bajo el bajo de la prenda.
+    if not profile:
+        for sign in [-1.0, 1.0]:
+            var foot_x: float = cx + sign * 12.0 * fit
+            var foot := PackedVector2Array([
+                Vector2(foot_x - 8.0 * fit, ankle_y - 2.0 * fit),
+                Vector2(foot_x + 7.0 * fit, ankle_y - 2.0 * fit),
+                Vector2(foot_x + 8.0 * fit, ankle_y + 15.0 * fit),
+                Vector2(foot_x + 16.0 * fit, ankle_y + 22.0 * fit),
+                Vector2(foot_x + 14.0 * fit, ankle_y + 28.0 * fit),
+                Vector2(foot_x - 12.0 * fit, ankle_y + 28.0 * fit),
+                Vector2(foot_x - 16.0 * fit, ankle_y + 23.0 * fit),
+                Vector2(foot_x - 8.0 * fit, ankle_y + 14.0 * fit)
+            ])
+            stage.draw_colored_polygon(foot, Color("#eee8dc"))
+            stage.draw_polyline(foot + PackedVector2Array([foot[0]]), Color("#b99a68"), 1.1 * fit, true)
+            stage.draw_line(Vector2(foot_x - 3.0 * fit, ankle_y + 2.0 * fit), Vector2(foot_x - 4.0 * fit, ankle_y + 21.0 * fit), Color("#fffaf0"), 1.1 * fit)
+            stage.draw_arc(Vector2(foot_x + 1.0 * fit, ankle_y + 23.0 * fit), 8.0 * fit, 0.1, PI - 0.1, 16, Color("#c8bcae"), 0.8 * fit)
+    else:
+        var foot_direction := -1.0 if view_mode == 2 else 1.0
+        var foot_side := PackedVector2Array([
+            Vector2(cx - 8.0 * fit, ankle_y - 3.0 * fit),
+            Vector2(cx + 8.0 * fit, ankle_y - 3.0 * fit),
+            Vector2(cx + 11.0 * fit, ankle_y + 14.0 * fit),
+            Vector2(cx + foot_direction * 22.0 * fit, ankle_y + 23.0 * fit),
+            Vector2(cx + foot_direction * 20.0 * fit, ankle_y + 28.0 * fit),
+            Vector2(cx - 8.0 * fit, ankle_y + 27.0 * fit)
+        ])
+        stage.draw_colored_polygon(foot_side, Color("#eee8dc"))
+        stage.draw_polyline(foot_side + PackedVector2Array([foot_side[0]]), Color("#b99a68"), 1.1 * fit, true)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
 
 func _draw_mannequin_finish(cx: float, top: float, scale: float, sy: float, shoulder: float, waist: float, hip: float, neck_y: float, shoulder_y: float, waist_y: float, hip_y: float, ankle_y: float, profile: bool) -> void:
