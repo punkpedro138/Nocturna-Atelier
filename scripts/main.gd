@@ -23,6 +23,7 @@ var swatch_grid: GridContainer
 var sliders: Dictionary = {}
 
 func _ready() -> void:
+    _load_design()
     _build_ui()
     _refresh()
 
@@ -468,6 +469,33 @@ func _refresh() -> void:
 func _set_status(message: String) -> void:
     if is_instance_valid(status_label):
         status_label.text = "● " + message
+
+func _load_design() -> void:
+    if not FileAccess.file_exists("user://nocturna_design_2d.json"):
+        return
+    var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.READ)
+    if file == null:
+        return
+    var parsed = JSON.parse_string(file.get_as_text())
+    if typeof(parsed) != TYPE_DICTIONARY:
+        return
+    var data: Dictionary = parsed
+    view_mode = clampi(int(data.get("view", 0)), 0, 3)
+    selected_part = str(data.get("selected_part", "FIGURÍN COMPLETO"))
+    selected_layer = clampi(int(data.get("selected_layer", 0)), 0, 2)
+    body_width = clampf(float(data.get("body_width", 1.0)), 0.82, 1.18)
+    body_height = clampf(float(data.get("body_height", 1.0)), 0.86, 1.14)
+    shoulder_ratio = clampf(float(data.get("shoulders", 1.0)), 0.82, 1.18)
+    hip_ratio = clampf(float(data.get("hips", 1.0)), 0.82, 1.18)
+    waist_ratio = clampf(float(data.get("waist", 1.0)), 0.82, 1.18)
+    var colors = data.get("layer_colors", [])
+    if colors is Array and colors.size() >= 3:
+        for i in range(3):
+            layer_colors[i] = Color.from_string(str(colors[i]), layer_colors[i])
+    var visible = data.get("layers_visible", [])
+    if visible is Array and visible.size() >= 3:
+        for i in range(3):
+            layer_visible[i] = bool(visible[i])
 
 func _save_design() -> void:
     var data := {
