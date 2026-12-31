@@ -241,6 +241,7 @@ func _build_ui() -> void:
         detail_row.add_child(sleeve_label)
         var sleeve := OptionButton.new()
         for option in ["SIN MANGA", "CORTA", "LARGA", "ACAMPANADA"]:
+            sleeve.add_item(option)
         _style_option_button(sleeve)
             sleeve.add_item(option)
         sleeve.selected = layer_sleeves[i]
@@ -254,6 +255,7 @@ func _build_ui() -> void:
         detail_row.add_child(neck_label)
         var neckline := OptionButton.new()
         for option in ["REDONDO", "CUADRADO", "EN V", "BARCO"]:
+            neckline.add_item(option)
         _style_option_button(neckline)
             neckline.add_item(option)
         neckline.selected = layer_necklines[i]
@@ -267,6 +269,7 @@ func _build_ui() -> void:
         detail_row.add_child(belt_label)
         var belt := OptionButton.new()
         for option in ["NINGUNO", "FINO", "ANCHO", "ORNAMENTADO"]:
+            belt.add_item(option)
         _style_option_button(belt)
             belt.add_item(option)
         belt.selected = layer_belts[i]
