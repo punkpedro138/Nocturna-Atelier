@@ -15,6 +15,7 @@ var shoulder_ratio := 1.0
 var hip_ratio := 1.0
 var waist_ratio := 1.0
 var layer_visible := [true, true, true]
+var layer_embroidery := [true, true, false]
 var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
 var status_label: Label
@@ -172,6 +173,13 @@ func _build_ui() -> void:
         check.add_theme_color_override("font_color", IVORY)
         check.toggled.connect(_toggle_layer.bind(i))
         row.add_child(check)
+        var stitch := CheckBox.new()
+        stitch.text = "BORDADO"
+        stitch.button_pressed = layer_embroidery[i]
+        stitch.add_theme_color_override("font_color", MUTED)
+        stitch.add_theme_font_size_override("font_size", 9)
+        stitch.toggled.connect(_toggle_embroidery.bind(i))
+        row.add_child(stitch)
         var edit := _ornate_button("EDITAR")
         edit.custom_minimum_size.x = 72
         edit.pressed.connect(_select_layer.bind(i))
@@ -322,6 +330,8 @@ func _draw_stage() -> void:
         stage.draw_polyline(base + PackedVector2Array([base[0]]), GOLD, 1.8 * fit, true)
         for f in [-0.8, -0.4, 0.0, 0.4, 0.8]:
             stage.draw_line(Vector2(cx + f * waist, waist_y), Vector2(cx + f * hip * 1.4, hem_y - 3.0 * fit), layer_colors[0].lightened(0.24), 1.2 * fit)
+        if layer_embroidery[0]:
+            _draw_embroidery_column(cx, waist_y + 18.0 * fit, hem_y - 18.0 * fit, 5, 7.0 * fit)
     if layer_visible[1] and not profile:
         var tunic := PackedVector2Array([
             Vector2(cx - shoulder * 0.72, shoulder_y + 3.0 * fit), Vector2(cx - 14.0 * fit, neck_y + 12.0 * fit),
@@ -334,6 +344,9 @@ func _draw_stage() -> void:
         stage.draw_line(Vector2(cx - waist, waist_y), Vector2(cx + waist, waist_y), GOLD, 4.0 * fit)
         for i in range(5):
             stage.draw_circle(Vector2(cx, neck_y + (55.0 + i * 19.0) * fit), 2.0 * fit, Color("#e8d09d"))
+        if layer_embroidery[1]:
+            _draw_embroidery_column(cx, neck_y + 72.0 * fit, waist_y - 12.0 * fit, 4, 5.0 * fit)
+            stage.draw_line(Vector2(cx - waist * 0.95, waist_y + 9.0 * fit), Vector2(cx + waist * 0.95, waist_y + 9.0 * fit), GOLD, 1.5 * fit)
     if layer_visible[2] and not profile:
         var cape := PackedVector2Array([
             Vector2(cx - shoulder * 0.85, shoulder_y), Vector2(cx - shoulder * 0.42, shoulder_y - 7.0 * fit),
@@ -345,6 +358,8 @@ func _draw_stage() -> void:
         stage.draw_polyline(cape + PackedVector2Array([cape[0]]), GOLD, 2.0 * fit, true)
         for f in [-0.7, -0.35, 0.35, 0.7]:
             stage.draw_line(Vector2(cx + f * shoulder, shoulder_y + 12.0 * fit), Vector2(cx + f * hip * 1.4, hem_y), layer_colors[2].lightened(0.22), 1.2 * fit)
+        if layer_embroidery[2]:
+            _draw_hem_motif(cx, hem_y - 7.0 * fit, hip * 1.48, 11, 5.0 * fit)
 
     if profile:
         var direction := -1.0 if view_mode == 2 else 1.0
@@ -400,6 +415,33 @@ func _draw_stage() -> void:
         "PIES":
             stage.draw_rect(Rect2(cx - 25.0 * fit, ankle_y - 2.0 * fit, 50.0 * fit, 22.0 * fit), focus_color, false, 3.0 * fit)
     stage.draw_line(Vector2(cx - s.x * 0.28, ankle_y + 12.0 * fit), Vector2(cx + s.x * 0.28, ankle_y + 12.0 * fit), Color(0.05, 0.03, 0.04, 0.7), 5.0 * fit)
+
+func _draw_embroidery_column(center_x: float, start_y: float, end_y: float, count: int, radius: float) -> void:
+    if end_y <= start_y or count <= 0:
+        return
+    for i in range(count):
+        var y := lerpf(start_y, end_y, float(i) / float(maxi(count - 1, 1)))
+        var diamond := PackedVector2Array([
+            Vector2(center_x, y - radius),
+            Vector2(center_x + radius * 0.58, y),
+            Vector2(center_x, y + radius),
+            Vector2(center_x - radius * 0.58, y),
+            Vector2(center_x, y - radius)
+        ])
+        stage.draw_polyline(diamond, Color("#e4c58a"), maxf(1.0, radius * 0.22), true)
+        stage.draw_circle(Vector2(center_x, y), maxf(1.0, radius * 0.12), Color("#f0dfb8"))
+
+func _draw_hem_motif(center_x: float, y: float, half_width: float, count: int, radius: float) -> void:
+    for i in range(count):
+        var x := lerpf(center_x - half_width, center_x + half_width, float(i) / float(maxi(count - 1, 1)))
+        var motif := PackedVector2Array([
+            Vector2(x, y - radius),
+            Vector2(x + radius * 0.65, y),
+            Vector2(x, y + radius),
+            Vector2(x - radius * 0.65, y),
+            Vector2(x, y - radius)
+        ])
+        stage.draw_polyline(motif, Color("#d8b978"), maxf(1.0, radius * 0.20), true)
 
 func _draw_oval(rect: Rect2, fill: Color, outline: Color, width: float) -> void:
     var pts := PackedVector2Array()
@@ -487,6 +529,10 @@ func _toggle_layer(enabled: bool, index: int) -> void:
     layer_visible[index] = enabled
     _refresh()
 
+func _toggle_embroidery(enabled: bool, index: int) -> void:
+    layer_embroidery[index] = enabled
+    _refresh()
+
 func _set_color(color: Color) -> void:
     layer_colors[selected_layer] = color
     _refresh()
@@ -549,6 +595,10 @@ func _load_design() -> void:
     if visible is Array and visible.size() >= 3:
         for i in range(3):
             layer_visible[i] = bool(visible[i])
+    var embroidery = data.get("layers_embroidery", [])
+    if embroidery is Array and embroidery.size() >= 3:
+        for i in range(3):
+            layer_embroidery[i] = bool(embroidery[i])
 
 func _save_design() -> void:
     var data := {
@@ -562,7 +612,8 @@ func _save_design() -> void:
         "hips": hip_ratio,
         "waist": waist_ratio,
         "layer_colors": [layer_colors[0].to_html(), layer_colors[1].to_html(), layer_colors[2].to_html()],
-        "layers_visible": layer_visible
+        "layers_visible": layer_visible,
+        "layers_embroidery": layer_embroidery
     }
     var file := FileAccess.open("user://nocturna_design_2d.json", FileAccess.WRITE)
     if file:
