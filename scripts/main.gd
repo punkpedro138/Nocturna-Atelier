@@ -23,144 +23,146 @@ func _ready() -> void:
     _build_ui()
 
 func _build_ui() -> void:
-    var bg := ColorRect.new()
-    bg.color = Color("#100d13")
-    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(bg)
-    bg.z_index = -10
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_theme_constant_override("separation", 7)
+    root.add_theme_constant_override("separation", 4)
     add_child(root)
     var header := PanelContainer.new()
-    header.custom_minimum_size.y = 70
-    _panel_style(header, PANEL)
+    header.custom_minimum_size.y = 66
+    _panel_style(header, Color("#17131a"))
     root.add_child(header)
-    var hr := HBoxContainer.new()
-    header.add_child(hr)
-    var brand := VBoxContainer.new()
-    hr.add_child(brand)
-    var title := Label.new()
-    title.text = "NOCTURNA ATELIER"
-    title.add_theme_color_override("font_color", GOLD)
-    title.add_theme_font_size_override("font_size", 23)
-    brand.add_child(title)
-    var sub := Label.new()
-    sub.text = "ESTUDIO DE DISEÑO · MODA HISTÓRICA Y FANTASÍA"
-    sub.add_theme_color_override("font_color", MUTED)
-    sub.add_theme_font_size_override("font_size", 9)
-    brand.add_child(sub)
-    var spacer := Control.new()
-    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    hr.add_child(spacer)
-    var save := _button("GUARDAR")
+    var top := HBoxContainer.new()
+    top.add_theme_constant_override("separation", 8)
+    header.add_child(top)
+    var brand := Label.new()
+    brand.text = "NOCTURNA  ·  ATELIER"
+    brand.add_theme_color_override("font_color", GOLD)
+    brand.add_theme_font_size_override("font_size", 21)
+    top.add_child(brand)
+    var stretch := Control.new()
+    stretch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top.add_child(stretch)
+    var client := _ornate_button("CLIENTE")
+    client.custom_minimum_size.x = 125
+    client.pressed.connect(func(): status_text = "ESPACIO DE CLIENTE"; _refresh())
+    top.add_child(client)
+    var save := _ornate_button("GUARDAR")
+    save.custom_minimum_size.x = 125
     save.pressed.connect(_save_design)
-    hr.add_child(save)
-    var workspace := HBoxContainer.new()
-    workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    workspace.add_theme_constant_override("separation", 7)
-    root.add_child(workspace)
-    var left := PanelContainer.new()
-    left.custom_minimum_size.x = 108
-    _panel_style(left, PANEL)
-    workspace.add_child(left)
-    var left_col := VBoxContainer.new()
-    left_col.add_theme_constant_override("separation", 6)
-    left.add_child(left_col)
-    left_col.add_child(_section_label("FIGURÍN"))
-    var fem := _button("FEMENINO")
-    fem.pressed.connect(func(): _set_gender(0))
-    left_col.add_child(fem)
-    var masc := _button("MASCULINO")
-    masc.pressed.connect(func(): _set_gender(1))
-    left_col.add_child(masc)
-    left_col.add_child(HSeparator.new())
-    left_col.add_child(_section_label("VISTAS"))
-    var view_names := ["FRENTE", "ESPALDA", "PERFIL I", "PERFIL D"]
-    for i in range(4):
-        var b := _button(view_names[i])
-        b.pressed.connect(_set_view.bind(i))
-        left_col.add_child(b)
-    var fill := Control.new()
-    fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    left_col.add_child(fill)
-    left_col.add_child(_section_label("CAPAS"))
-    var layer_names := ["BASE", "TÚNICA", "CAPA"]
-    for i in range(3):
-        var lb := _button(layer_names[i])
-        lb.pressed.connect(_select_layer.bind(i))
-        left_col.add_child(lb)
-    var center := PanelContainer.new()
-    center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    _panel_style(center, Color("#211b25"))
-    workspace.add_child(center)
-    var stage_col := VBoxContainer.new()
-    center.add_child(stage_col)
-    var stage_title := _section_label("ÁREA DE DISEÑO · FIGURÍN 2D")
-    stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    stage_col.add_child(stage_title)
+    top.add_child(save)
+    var work := HBoxContainer.new()
+    work.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    work.add_theme_constant_override("separation", 5)
+    root.add_child(work)
+    var left_rail := _make_rail(["▲", "◉", "◇", "♧", "✧", "⌘", "✋", "▣", "▽"])
+    work.add_child(left_rail)
+    var center_panel := PanelContainer.new()
+    center_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    center_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _panel_style(center_panel, Color("#241b21"))
+    work.add_child(center_panel)
+    var center_col := VBoxContainer.new()
+    center_col.add_theme_constant_override("separation", 0)
+    center_panel.add_child(center_col)
+    var stage_caption := Label.new()
+    stage_caption.text = "ARRASTRÁ PARA GIRAR  ·  PINZÁ PARA ZOOM"
+    stage_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    stage_caption.add_theme_color_override("font_color", GOLD)
+    stage_caption.add_theme_font_size_override("font_size", 10)
+    center_col.add_child(stage_caption)
     stage = Control.new()
     stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
     stage.draw.connect(_draw_figure)
-    stage_col.add_child(stage)
-    var hint := Label.new()
-    hint.text = "FIGURÍN DE MODA · SUPERFICIE NEUTRA · SIN DETALLE ANATÓMICO"
-    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    hint.add_theme_font_size_override("font_size", 9)
-    hint.add_theme_color_override("font_color", MUTED)
-    stage_col.add_child(hint)
-    var right := PanelContainer.new()
-    right.custom_minimum_size.x = 145
-    _panel_style(right, PANEL)
-    workspace.add_child(right)
-    var right_col := VBoxContainer.new()
-    right_col.add_theme_constant_override("separation", 7)
-    right.add_child(right_col)
-    right_col.add_child(_section_label("PIEZA ACTIVA"))
-    status_label = Label.new()
-    status_label.text = "BASE"
-    status_label.add_theme_color_override("font_color", GOLD)
-    right_col.add_child(status_label)
-    right_col.add_child(HSeparator.new())
-    right_col.add_child(_section_label("PALETA"))
-    for hex in SWATCHES:
-        var sw := Button.new()
-        sw.custom_minimum_size = Vector2(0, 34)
-        sw.text = ""
-        var st := StyleBoxFlat.new()
-        st.bg_color = Color(hex)
-        st.border_color = GOLD
-        st.set_border_width_all(1)
-        st.set_corner_radius_all(5)
-        sw.add_theme_stylebox_override("normal", st)
-        sw.pressed.connect(_set_color.bind(Color(hex)))
-        right_col.add_child(sw)
-    right_col.add_child(HSeparator.new())
-    right_col.add_child(_section_label("VISIBILIDAD"))
-    var check_names := ["Base", "Túnica", "Capa"]
+    center_col.add_child(stage)
+    var right_rail := _make_rail(["▲", "♜", "▣", "▽", "♧", "✧", "♢", "♜", "▽"])
+    work.add_child(right_rail)
+    var lower := PanelContainer.new()
+    lower.custom_minimum_size.y = 335
+    _panel_style(lower, Color("#17151a"))
+    root.add_child(lower)
+    var controls := VBoxContainer.new()
+    controls.add_theme_constant_override("separation", 5)
+    lower.add_child(controls)
+    var tabs := HBoxContainer.new()
+    controls.add_child(tabs)
+    for tab_name in ["MANIQUÍ", "PRENDAS", "MATERIALES"]:
+        var tab := _ornate_button(tab_name)
+        tab.custom_minimum_size = Vector2(105, 38)
+        tabs.add_child(tab)
+    var heading := Label.new()
+    heading.text = "MODELO Y ORIENTACIÓN"
+    heading.add_theme_color_override("font_color", GOLD)
+    heading.add_theme_font_size_override("font_size", 16)
+    controls.add_child(heading)
+    var model_row := HBoxContainer.new()
+    controls.add_child(model_row)
+    var neutral := Label.new()
+    neutral.text = "MANIQUÍ NEUTRO · SIN RASGOS SEXUALES"
+    neutral.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    neutral.add_theme_color_override("font_color", IVORY)
+    model_row.add_child(neutral)
+    var center_button := _ornate_button("✥ CENTRAR")
+    center_button.custom_minimum_size.x = 145
+    center_button.pressed.connect(func(): body_width = 1.0; body_height = 1.0; waist_ratio = 1.0; _refresh())
+    model_row.add_child(center_button)
+    var views := HBoxContainer.new()
+    controls.add_child(views)
     for i in range(3):
-        var cb := CheckBox.new()
-        cb.text = check_names[i]
-        cb.button_pressed = garment_visible[i]
-        cb.toggled.connect(_toggle_layer.bind(i))
-        cb.add_theme_color_override("font_color", IVORY)
-        right_col.add_child(cb)
-    var measures := PanelContainer.new()
-    _panel_style(measures, PANEL)
-    root.add_child(measures)
-    var mc := VBoxContainer.new()
-    measures.add_child(mc)
-    mc.add_child(_section_label("PROPORCIONES DEL FIGURÍN"))
-    _add_measure(mc, "ANCHO GENERAL", 0.75, 1.3, 1.0, _on_width)
-    _add_measure(mc, "ALTURA", 0.85, 1.15, 1.0, _on_height)
-    _add_measure(mc, "CINTURA", 0.75, 1.25, 1.0, _on_waist)
-    var footer := Label.new()
-    footer.text = "NOCTURNA  ·  CREATE BEYOND TIME"
-    footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    footer.add_theme_color_override("font_color", GOLD)
-    footer.add_theme_font_size_override("font_size", 10)
-    root.add_child(footer)
+        var names := ["◉  FRENTE", "○  PERFIL", "□  ESPALDA"]
+        var vb := _ornate_button(names[i])
+        vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        vb.pressed.connect(_set_view.bind([0, 2, 1][i]))
+        views.add_child(vb)
+    var measure_title := Label.new()
+    measure_title.text = "MEDIDAS DEL FIGURÍN"
+    measure_title.add_theme_color_override("font_color", GOLD)
+    measure_title.add_theme_font_size_override("font_size", 16)
+    controls.add_child(measure_title)
+    var note := Label.new()
+    note.text = "AJUSTÁ LAS PROPORCIONES PARA PROBAR EL CALCE."
+    note.add_theme_color_override("font_color", MUTED)
+    note.add_theme_font_size_override("font_size", 9)
+    controls.add_child(note)
+    _add_measure(controls, "ALTURA", 0.88, 1.12, 1.0, _on_height)
+    _add_measure(controls, "ANCHO", 0.82, 1.18, 1.0, _on_width)
+    _add_measure(controls, "CINTURA", 0.82, 1.18, 1.0, _on_waist)
+
+func _make_rail(items: Array) -> PanelContainer:
+    var rail := PanelContainer.new()
+    rail.custom_minimum_size.x = 70
+    _panel_style(rail, Color("#171319"))
+    var col := VBoxContainer.new()
+    col.add_theme_constant_override("separation", 6)
+    rail.add_child(col)
+    for glyph in items:
+        var b := _ornate_button(str(glyph))
+        b.custom_minimum_size = Vector2(52, 54)
+        b.add_theme_font_size_override("font_size", 22)
+        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        b.pressed.connect(func(): status_text = "HERRAMIENTA " + str(glyph); _refresh())
+        col.add_child(b)
+    return rail
+
+func _ornate_button(value: String) -> Button:
+    var b := Button.new()
+    b.text = value
+    b.add_theme_color_override("font_color", Color("#f0dfb8"))
+    b.add_theme_color_override("font_hover_color", Color("#fff0c8"))
+    b.add_theme_font_size_override("font_size", 12)
+    var st := StyleBoxFlat.new()
+    st.bg_color = Color("#211b1b")
+    st.border_color = Color("#b8995d")
+    st.set_border_width_all(2)
+    st.set_corner_radius_all(7)
+    st.content_margin_left = 7
+    st.content_margin_right = 7
+    st.content_margin_top = 4
+    st.content_margin_bottom = 4
+    b.add_theme_stylebox_override("normal", st)
+    var hover := st.duplicate()
+    hover.bg_color = Color("#4a3027")
+    b.add_theme_stylebox_override("hover", hover)
+    return b
 
 func _draw_figure() -> void:
     var s := stage.size
