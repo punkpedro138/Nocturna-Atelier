@@ -423,7 +423,12 @@ func _build_3d_atelier() -> void:
     _atelier_sphere(mannequin_root, "LeftFoot", Vector3(-0.19, 0.12, 0.13), Vector3(0.16, 0.12, 0.30), porcelain_shadow)
     _atelier_sphere(mannequin_root, "RightFoot", Vector3(0.19, 0.12, 0.13), Vector3(0.16, 0.12, 0.30), porcelain_shadow)
 
-    garment_inner = _atelier_capsule(mannequin_root, "InnerGarment", Vector3(0, 3.12, -0.015), 0.46, 1.48, navy_material)
+    garment_inner = _atelier_sphere(mannequin_root, "InnerGarment", Vector3(0, 3.16, -0.015), Vector3(0.43, 0.70, 0.30), navy_material)
+    var chest_trim := _atelier_box(mannequin_root, "ChestGoldTrim", Vector3(0, 3.63, -0.286), Vector3(0.64, 0.035, 0.025), gold_material)
+    chest_trim.rotation.z = 0.0
+    _atelier_box(mannequin_root, "BodiceCenterSeam", Vector3(0, 3.18, -0.315), Vector3(0.025, 0.78, 0.025), gold_material)
+    for button_index in range(4):
+        _atelier_sphere(mannequin_root, "BodiceButton" + str(button_index), Vector3(0, 3.43 - float(button_index) * 0.17, -0.34), Vector3(0.035, 0.035, 0.025), gold_material)
     var skirt_mesh := CylinderMesh.new()
     skirt_mesh.top_radius = 0.43
     skirt_mesh.bottom_radius = 0.86
@@ -435,6 +440,10 @@ func _build_3d_atelier() -> void:
     garment_outer.material_override = burgundy_material
     garment_outer.position = Vector3(0, 1.52, -0.02)
     mannequin_root.add_child(garment_outer)
+    for pleat_index in range(5):
+        var pleat_x := -0.46 + float(pleat_index) * 0.23
+        var pleat := _atelier_box(mannequin_root, "SkirtPleat" + str(pleat_index), Vector3(pleat_x, 1.48, -0.78), Vector3(0.018, 1.72, 0.018), gold_material)
+        pleat.rotation.z = (float(pleat_index) - 2.0) * 0.035
     var front_panel_mesh := CylinderMesh.new()
     front_panel_mesh.top_radius = 0.34
     front_panel_mesh.bottom_radius = 0.68
@@ -547,7 +556,21 @@ func _update_3d_model() -> void:
     if is_instance_valid(garment_inner):
         garment_inner.visible = layer_visible[0]
         garment_inner.scale.x = waist_ratio
-        garment_inner.material_override = _atelier_material(layer_colors[0], 0.72)
+        garment_inner.material_override = _atelier_material(layer_colors[0], 0.88)
+    var chest_trim := mannequin_root.get_node_or_null("ChestGoldTrim") as MeshInstance3D
+    if is_instance_valid(chest_trim):
+        chest_trim.visible = layer_visible[0]
+    var center_seam := mannequin_root.get_node_or_null("BodiceCenterSeam") as MeshInstance3D
+    if is_instance_valid(center_seam):
+        center_seam.visible = layer_visible[0]
+    for button_index in range(4):
+        var button_node := mannequin_root.get_node_or_null("BodiceButton" + str(button_index)) as MeshInstance3D
+        if is_instance_valid(button_node):
+            button_node.visible = layer_visible[0]
+    for pleat_index in range(5):
+        var pleat_node := mannequin_root.get_node_or_null("SkirtPleat" + str(pleat_index)) as MeshInstance3D
+        if is_instance_valid(pleat_node):
+            pleat_node.visible = layer_visible[0] or layer_visible[1] or layer_visible[2]
 
 func _draw_stage() -> void:
     if not is_instance_valid(stage):
