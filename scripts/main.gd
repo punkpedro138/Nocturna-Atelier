@@ -76,7 +76,7 @@ func _build_ui() -> void:
 
     # Única barra de selección corporal: siempre a la izquierda.
     var left := PanelContainer.new()
-    left.custom_minimum_size.x = 116
+    left.custom_minimum_size.x = 138
     left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     _panel_style(left, Color("#171319"))
     work.add_child(left)
@@ -95,8 +95,8 @@ func _build_ui() -> void:
     for part in parts:
         var b := _ornate_button(part)
         b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        b.custom_minimum_size = Vector2(0, 48)
-        b.add_theme_font_size_override("font_size", 12)
+        b.custom_minimum_size = Vector2(0, 46)
+        b.add_theme_font_size_override("font_size", 11)
         b.pressed.connect(_select_part.bind(part))
         rail.add_child(b)
 
