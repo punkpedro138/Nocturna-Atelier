@@ -25,6 +25,10 @@ var layer_lacing := [false, true, false]
 var hood_enabled := false
 var layer_colors := [Color("#6f1836"), Color("#24354d"), Color("#29232e")]
 var stage: Control
+var atelier_viewport: SubViewport
+var mannequin_root: Node3D
+var garment_outer: MeshInstance3D
+var garment_inner: MeshInstance3D
 var status_label: Label
 var layer_info: Label
 var swatch_grid: GridContainer
@@ -120,6 +124,7 @@ func _build_ui() -> void:
     stage.custom_minimum_size = Vector2(160, 280)
     stage.draw.connect(_draw_stage)
     center_col.add_child(stage)
+    _build_3d_atelier()
     var view_row := HBoxContainer.new()
     view_row.add_theme_constant_override("separation", 4)
     center_col.add_child(view_row)
@@ -348,8 +353,173 @@ func _build_ui() -> void:
     status_label.add_theme_font_size_override("font_size", 13)
     controls.add_child(status_label)
 
+
+func _build_3d_atelier() -> void:
+    var viewport_host := SubViewportContainer.new()
+    viewport_host.name = "Atelier3DViewport"
+    viewport_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    viewport_host.stretch = true
+    viewport_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    stage.add_child(viewport_host)
+
+    atelier_viewport = SubViewport.new()
+    atelier_viewport.size = Vector2i(720, 1100)
+    atelier_viewport.transparent_bg = false
+    atelier_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    viewport_host.add_child(atelier_viewport)
+
+    var world := Node3D.new()
+    world.name = "AtelierWorld"
+    atelier_viewport.add_child(world)
+    var environment_node := WorldEnvironment.new()
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color("#30232a")
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color("#d8c7b0")
+    environment.ambient_light_energy = 0.65
+    world.add_child(environment_node)
+    environment_node.environment = environment
+
+    var key_light := DirectionalLight3D.new()
+    key_light.rotation_degrees = Vector3(-28.0, -24.0, 0.0)
+    key_light.light_color = Color("#fff0d8")
+    key_light.light_energy = 1.25
+    world.add_child(key_light)
+    var fill_light := DirectionalLight3D.new()
+    fill_light.rotation_degrees = Vector3(-12.0, 145.0, 0.0)
+    fill_light.light_color = Color("#9aa9c7")
+    fill_light.light_energy = 0.55
+    world.add_child(fill_light)
+
+    mannequin_root = Node3D.new()
+    mannequin_root.name = "PorcelainAtelierMannequin"
+    world.add_child(mannequin_root)
+    var porcelain := _atelier_material(Color("#e9e0d1"), 0.28)
+    var porcelain_shadow := _atelier_material(Color("#c9bdad"), 0.34)
+    var gold_material := _atelier_material(Color("#c5a36a"), 0.3, 0.72)
+    var navy_material := _atelier_material(Color("#24354d"), 0.78)
+    var burgundy_material := _atelier_material(Color("#6f1836"), 0.68)
+
+    _atelier_sphere(mannequin_root, "Head", Vector3(0, 4.48, 0), Vector3(0.34, 0.43, 0.31), porcelain)
+    _atelier_capsule(mannequin_root, "Neck", Vector3(0, 3.98, 0), 0.15, 0.35, porcelain_shadow)
+    _atelier_capsule(mannequin_root, "TorsoBase", Vector3(0, 3.18, 0), 0.43, 1.35, porcelain)
+    _atelier_capsule(mannequin_root, "LeftUpperArm", Vector3(-0.57, 3.30, 0), 0.115, 0.82, porcelain)
+    _atelier_capsule(mannequin_root, "RightUpperArm", Vector3(0.57, 3.30, 0), 0.115, 0.82, porcelain)
+    _atelier_capsule(mannequin_root, "LeftForearm", Vector3(-0.62, 2.55, 0.01), 0.095, 0.76, porcelain)
+    _atelier_capsule(mannequin_root, "RightForearm", Vector3(0.62, 2.55, 0.01), 0.095, 0.76, porcelain)
+    _atelier_sphere(mannequin_root, "LeftHand", Vector3(-0.62, 2.08, 0.01), Vector3(0.12, 0.19, 0.10), porcelain)
+    _atelier_sphere(mannequin_root, "RightHand", Vector3(0.62, 2.08, 0.01), Vector3(0.12, 0.19, 0.10), porcelain)
+    _atelier_capsule(mannequin_root, "LeftLowerLeg", Vector3(-0.19, 0.70, 0), 0.14, 1.05, porcelain)
+    _atelier_capsule(mannequin_root, "RightLowerLeg", Vector3(0.19, 0.70, 0), 0.14, 1.05, porcelain)
+    _atelier_sphere(mannequin_root, "LeftFoot", Vector3(-0.19, 0.12, 0.13), Vector3(0.16, 0.12, 0.30), porcelain_shadow)
+    _atelier_sphere(mannequin_root, "RightFoot", Vector3(0.19, 0.12, 0.13), Vector3(0.16, 0.12, 0.30), porcelain_shadow)
+
+    garment_inner = _atelier_capsule(mannequin_root, "InnerGarment", Vector3(0, 3.12, -0.015), 0.46, 1.48, navy_material)
+    var skirt_mesh := CylinderMesh.new()
+    skirt_mesh.top_radius = 0.43
+    skirt_mesh.bottom_radius = 0.86
+    skirt_mesh.height = 2.35
+    skirt_mesh.radial_segments = 48
+    garment_outer = MeshInstance3D.new()
+    garment_outer.name = "OuterSkirt"
+    garment_outer.mesh = skirt_mesh
+    garment_outer.material_override = burgundy_material
+    garment_outer.position = Vector3(0, 1.52, -0.02)
+    mannequin_root.add_child(garment_outer)
+    var front_panel_mesh := CylinderMesh.new()
+    front_panel_mesh.top_radius = 0.34
+    front_panel_mesh.bottom_radius = 0.68
+    front_panel_mesh.height = 2.18
+    front_panel_mesh.radial_segments = 48
+    var front_panel := MeshInstance3D.new()
+    front_panel.name = "FrontFabricPanel"
+    front_panel.mesh = front_panel_mesh
+    front_panel.material_override = navy_material
+    front_panel.position = Vector3(0, 1.57, -0.105)
+    mannequin_root.add_child(front_panel)
+    _atelier_box(mannequin_root, "GoldWaistBand", Vector3(0, 2.34, -0.10), Vector3(0.98, 0.12, 0.10), gold_material)
+    _atelier_box(mannequin_root, "FrontGoldSeam", Vector3(0, 1.58, -0.79), Vector3(0.025, 2.12, 0.025), gold_material)
+
+    var camera := Camera3D.new()
+    camera.name = "AtelierCamera"
+    camera.position = Vector3(0, 2.45, 7.7)
+    camera.look_at(Vector3(0, 2.35, 0), Vector3.UP)
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = 5.65
+    world.add_child(camera)
+    camera.current = true
+    _update_3d_model()
+    _update_3d_view()
+
+func _atelier_material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    material.metallic = metallic
+    return material
+
+func _atelier_sphere(parent: Node3D, node_name: String, at: Vector3, scale_value: Vector3, material: Material) -> MeshInstance3D:
+    var mesh := SphereMesh.new()
+    mesh.radial_segments = 32
+    mesh.rings = 20
+    mesh.radius = 0.5
+    mesh.height = 1.0
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    instance.mesh = mesh
+    instance.position = at
+    instance.scale = scale_value * 2.0
+    instance.material_override = material
+    parent.add_child(instance)
+    return instance
+
+func _atelier_capsule(parent: Node3D, node_name: String, at: Vector3, radius: float, height: float, material: Material) -> MeshInstance3D:
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = maxf(height, radius * 2.0)
+    mesh.radial_segments = 24
+    mesh.rings = 12
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    instance.mesh = mesh
+    instance.position = at
+    instance.material_override = material
+    parent.add_child(instance)
+    return instance
+
+func _atelier_box(parent: Node3D, node_name: String, at: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    instance.mesh = mesh
+    instance.position = at
+    instance.material_override = material
+    parent.add_child(instance)
+    return instance
+
+func _update_3d_view() -> void:
+    if not is_instance_valid(mannequin_root):
+        return
+    mannequin_root.rotation.y = [0.0, PI, -PI * 0.5, PI * 0.5][view_mode]
+
+func _update_3d_model() -> void:
+    if not is_instance_valid(mannequin_root):
+        return
+    mannequin_root.scale = Vector3(body_width, body_height, body_width)
+    if is_instance_valid(garment_outer):
+        garment_outer.visible = layer_visible[0] or layer_visible[1] or layer_visible[2]
+        var outer_material := _atelier_material(layer_colors[selected_layer], 0.62 if layer_materials[selected_layer] == 0 else 0.82, 0.0)
+        garment_outer.material_override = outer_material
+    if is_instance_valid(garment_inner):
+        garment_inner.visible = layer_visible[0]
+        garment_inner.material_override = _atelier_material(layer_colors[0], 0.72)
+
 func _draw_stage() -> void:
     if not is_instance_valid(stage):
+        return
+    if is_instance_valid(atelier_viewport):
         return
     var s := stage.size
     stage.draw_rect(Rect2(Vector2.ZERO, s), Color("#30232a"))
@@ -1160,6 +1330,7 @@ func _select_part(part: String) -> void:
 
 func _set_view(value: int) -> void:
     view_mode = clampi(value, 0, 3)
+    _update_3d_view()
     _refresh()
     _set_status(["VISTA FRONTAL", "VISTA POSTERIOR", "PERFIL IZQUIERDO", "PERFIL DERECHO"][view_mode])
 
@@ -1246,6 +1417,7 @@ func _reset_proportions() -> void:
 func _refresh() -> void:
     if is_instance_valid(stage):
         stage.queue_redraw()
+    _update_3d_model()
     if is_instance_valid(status_label):
         status_label.text = "● " + selected_part + "    ·    " + ["FRENTE", "ESPALDA", "PERFIL IZQ.", "PERFIL DER."][view_mode] + "    ·    CAPA " + str(selected_layer + 1)
 
