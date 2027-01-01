@@ -404,12 +404,20 @@ func _build_3d_atelier() -> void:
     _atelier_sphere(mannequin_root, "Head", Vector3(0, 4.48, 0), Vector3(0.34, 0.43, 0.31), porcelain)
     _atelier_capsule(mannequin_root, "Neck", Vector3(0, 3.98, 0), 0.15, 0.35, porcelain_shadow)
     _atelier_capsule(mannequin_root, "TorsoBase", Vector3(0, 3.18, 0), 0.43, 1.35, porcelain)
+    _atelier_sphere(mannequin_root, "LeftShoulderJoint", Vector3(-0.48, 3.62, 0), Vector3(0.17, 0.18, 0.16), porcelain)
+    _atelier_sphere(mannequin_root, "RightShoulderJoint", Vector3(0.48, 3.62, 0), Vector3(0.17, 0.18, 0.16), porcelain)
     _atelier_capsule(mannequin_root, "LeftUpperArm", Vector3(-0.57, 3.30, 0), 0.115, 0.82, porcelain)
     _atelier_capsule(mannequin_root, "RightUpperArm", Vector3(0.57, 3.30, 0), 0.115, 0.82, porcelain)
+    _atelier_sphere(mannequin_root, "LeftElbowJoint", Vector3(-0.62, 2.87, 0.01), Vector3(0.12, 0.13, 0.12), porcelain_shadow)
+    _atelier_sphere(mannequin_root, "RightElbowJoint", Vector3(0.62, 2.87, 0.01), Vector3(0.12, 0.13, 0.12), porcelain_shadow)
     _atelier_capsule(mannequin_root, "LeftForearm", Vector3(-0.62, 2.55, 0.01), 0.095, 0.76, porcelain)
     _atelier_capsule(mannequin_root, "RightForearm", Vector3(0.62, 2.55, 0.01), 0.095, 0.76, porcelain)
     _atelier_sphere(mannequin_root, "LeftHand", Vector3(-0.62, 2.08, 0.01), Vector3(0.12, 0.19, 0.10), porcelain)
     _atelier_sphere(mannequin_root, "RightHand", Vector3(0.62, 2.08, 0.01), Vector3(0.12, 0.19, 0.10), porcelain)
+    _atelier_capsule(mannequin_root, "LeftUpperLeg", Vector3(-0.19, 1.70, 0), 0.17, 1.02, porcelain)
+    _atelier_capsule(mannequin_root, "RightUpperLeg", Vector3(0.19, 1.70, 0), 0.17, 1.02, porcelain)
+    _atelier_sphere(mannequin_root, "LeftKneeJoint", Vector3(-0.19, 1.12, 0), Vector3(0.15, 0.16, 0.14), porcelain_shadow)
+    _atelier_sphere(mannequin_root, "RightKneeJoint", Vector3(0.19, 1.12, 0), Vector3(0.15, 0.16, 0.14), porcelain_shadow)
     _atelier_capsule(mannequin_root, "LeftLowerLeg", Vector3(-0.19, 0.70, 0), 0.14, 1.05, porcelain)
     _atelier_capsule(mannequin_root, "RightLowerLeg", Vector3(0.19, 0.70, 0), 0.14, 1.05, porcelain)
     _atelier_sphere(mannequin_root, "LeftFoot", Vector3(-0.19, 0.12, 0.13), Vector3(0.16, 0.12, 0.30), porcelain_shadow)
@@ -440,6 +448,17 @@ func _build_3d_atelier() -> void:
     mannequin_root.add_child(front_panel)
     _atelier_box(mannequin_root, "GoldWaistBand", Vector3(0, 2.34, -0.10), Vector3(0.98, 0.12, 0.10), gold_material)
     _atelier_box(mannequin_root, "FrontGoldSeam", Vector3(0, 1.58, -0.79), Vector3(0.025, 2.12, 0.025), gold_material)
+    var hem_trim_mesh := TorusMesh.new()
+    hem_trim_mesh.inner_radius = 0.82
+    hem_trim_mesh.outer_radius = 0.87
+    hem_trim_mesh.rings = 8
+    hem_trim_mesh.ring_segments = 48
+    var hem_trim := MeshInstance3D.new()
+    hem_trim.name = "GoldHemTrim"
+    hem_trim.mesh = hem_trim_mesh
+    hem_trim.position = Vector3(0, 0.36, 0)
+    hem_trim.material_override = gold_material
+    mannequin_root.add_child(hem_trim)
 
     var camera := Camera3D.new()
     camera.name = "AtelierCamera"
@@ -508,12 +527,26 @@ func _update_3d_model() -> void:
     if not is_instance_valid(mannequin_root):
         return
     mannequin_root.scale = Vector3(body_width, body_height, body_width)
+    var left_arm := mannequin_root.get_node_or_null("LeftUpperArm") as Node3D
+    var right_arm := mannequin_root.get_node_or_null("RightUpperArm") as Node3D
+    var left_shoulder := mannequin_root.get_node_or_null("LeftShoulderJoint") as Node3D
+    var right_shoulder := mannequin_root.get_node_or_null("RightShoulderJoint") as Node3D
+    if left_arm:
+        left_arm.position.x = -0.57 * shoulder_ratio
+    if right_arm:
+        right_arm.position.x = 0.57 * shoulder_ratio
+    if left_shoulder:
+        left_shoulder.position.x = -0.48 * shoulder_ratio
+    if right_shoulder:
+        right_shoulder.position.x = 0.48 * shoulder_ratio
     if is_instance_valid(garment_outer):
+        garment_outer.scale.x = hip_ratio
         garment_outer.visible = layer_visible[0] or layer_visible[1] or layer_visible[2]
         var outer_material := _atelier_material(layer_colors[selected_layer], 0.62 if layer_materials[selected_layer] == 0 else 0.82, 0.0)
         garment_outer.material_override = outer_material
     if is_instance_valid(garment_inner):
         garment_inner.visible = layer_visible[0]
+        garment_inner.scale.x = waist_ratio
         garment_inner.material_override = _atelier_material(layer_colors[0], 0.72)
 
 func _draw_stage() -> void:
